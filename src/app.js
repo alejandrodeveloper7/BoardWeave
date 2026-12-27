@@ -1,0 +1,247 @@
+// State and actions. The model answers and edits, ui/ draws, and this file joins them.
+import * as model from './model.js';
+import { arrange, settle } from './layout.js';
+import { exampleStreams } from './examples.js';
+import { createHistory } from './history.js';
+import { createStore, deserialize, localDay, serialize } from './store.js';
+import { files, onClose, openCopy, saveCopy } from './io.js';
+import { LANGS, getLang, setLang, systemLang, t } from './i18n.js';
+import { $, editInPlace, h, toast } from './ui/dom.js';
+import { askText, closePopups, openMenu } from './ui/popups.js';
+import { drawBoard } from './ui/boards.js';
+import { drawNow } from './ui/now.js';
+import { boardElement, createCanvas } from './ui/canvas.js';
+
+let S = null;                       // data: { version, cur, streams }
+let settings = { help: true };      // { lang, help }
+let showNow = false;
+let unread = null;                  // why the data file could not be read
+const history = createHistory();
+const store = createStore(files, { onError: (e) => toast(t('saveFailed', e.message ?? e), true) });
+
+/** What ui/ can ask and do. */
+const app = {
+  graph: null, // rebuilt by render()
+  get stream() { return S.streams[S.cur]; },
+  board: (id) => app.stream.boards.find((b) => b.id === id),
+  snapshot: () => JSON.stringify(S),
+  /** After editing the data: remember it for undo, save and draw. */
+  changed(before) {
+    if (app.snapshot() !== before) { history.push(before); save(); }
+    render();
+  },
+  restore(text) {
+    const cur = S.cur;
+    S = JSON.parse(text);
+    save();
+    render();
+    if (S.cur !== cur) canvas.fit();
+  },
+
+  edit(node, item, key) {
+    editInPlace(node, item[key], t('editText'), (v) => change(() => { if (v !== null) item[key] = v; }));
+  },
+  addBoard({ x, y }) {
+    const board = model.newBoard(t('newBoard'), x, y);
+    change(() => app.stream.boards.push(board));
+    app.edit(boardElement(board.id).querySelector('h2'), board, 'title');
+  },
+  addTask(board, text) { change(() => board.tasks.push(model.newTask(text))); },
+  toggle(item) {
+    freeing(item, () => { if (item.subs) model.setDone(item, !item.done); else item.done = !item.done; });
+  },
+  toggleDoing(task) { change(() => { task.doing = !task.doing; }); },
+  stopWaiting(task) { freeing(task, () => { task.wait = ''; }); },
+  moveTask(id, boardId, column, beforeId) {
+    const task = app.graph.item(id), first = task.wait || app.graph.item(app.graph.holding({ ...task, done: false })[0]?.[0])?.text;
+    if (column === 'doing' && !task.doing && first && app.graph.blocked({ ...task, done: false })) return toast(t('stillBlocked', first));
+    freeing(task, () => model.moveTask(app.stream, id, boardId, column, beforeId));
+  },
+  link(from, to) {
+    const why = app.graph.refusal(from, to);
+    if (why) toast(t({ own: 'linkOwn', linked: 'linkLinked', loop: 'linkLoop' }[why]));
+    else change(() => model.addLink(app.stream, from, to));
+  },
+  comment(item, anchor) { askText(anchor, t('comment'), item.note, (v) => change(() => { item.note = v; })); },
+  fitColumn(board, column) { change(() => { delete board.widths[column]; }); },
+  deleteSub(task, sub) { change(() => model.removeSub(app.stream, task, sub.id)); },
+
+  lockMenu(item, anchor) {
+    openMenu(anchor, [
+      item.wait && [t('stopWaiting', item.wait), () => app.stopWaiting(item)],
+      ...app.graph.holding(item).map((l) => [t('unlink', app.graph.item(l[0]).text), () => unlink(l)]),
+    ]);
+  },
+  taskMenu(task, anchor) {
+    const links = app.graph.linksOf(task), name = (id) => app.graph.item(id).text;
+    openMenu(anchor, [
+      [t('addSub'), (a) => askText(a, t('newSub'), '', (v) => { if (v) change(() => task.subs.push(model.newSub(v))); })],
+      [t(task.note ? 'editComment' : 'addComment'), (a) => app.comment(task, a)],
+      links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${name(l[0])} → ${name(l[1])}`, () => unlink(l)]))],
+      !task.done && [t('waitFor'), (a) => askText(a, t('waitQuestion'), task.wait, (v) => change(() => { task.wait = v; }))],
+      [t('deleteTask'), () => { change(() => model.removeTask(app.stream, task)); toast(t('taskDeleted')); }],
+    ]);
+  },
+  boardMenu(board, anchor) {
+    openMenu(anchor, [
+      [t('rename'), () => app.edit(boardElement(board.id).querySelector('h2'), board, 'title')],
+      Object.keys(board.widths).length > 0 && [t('fitColumns'), () => change(() => { board.widths = {}; })],
+      [t(board.note ? 'editComment' : 'addComment'), (a) => app.comment(board, a)],
+      [t('deleteBoard'), () => { change(() => model.removeBoard(app.stream, board)); toast(t('boardDeleted')); }],
+    ]);
+  },
+};
+const canvas = createCanvas(app);
+
+// If the file exists but could not be read, nothing is saved: that would replace it
+const save = () => { if (!unread) store.save(S, settings); };
+function change(edit) {
+  const before = app.snapshot();
+  edit();
+  app.changed(before);
+}
+/** A change that may unblock other things: say which. */
+function freeing(item, edit) {
+  const blocked = app.graph.blockedIds(), task = app.graph.taskOf(item.id);
+  change(edit);
+  const free = model.freed(blocked, app.stream, task);
+  if (!free.length) return;
+  canvas.flash(free.map((x) => x.id));
+  toast(t('unblocked', free.map((x) => x.text).join(', ')));
+}
+const unlink = (link) => change(() => model.removeLink(app.stream, link));
+
+// Workstreams
+function openStream(i) {
+  if (i === S.cur) return;
+  S.cur = i;
+  save();
+  render();
+  canvas.fit();
+}
+const renameStream = () => app.edit($('streams').children[S.cur], app.stream, 'name');
+function addStream() {
+  showNow = false;
+  change(() => { S.streams.push(model.newStream(t('newStream'))); S.cur = S.streams.length - 1; });
+  canvas.fit();
+  renameStream();
+}
+function addStreams(list) {
+  change(() => { S.streams.push(...list.map(model.copyStream)); S.cur = S.streams.length - list.length; });
+  canvas.fit();
+}
+const streamMenu = (e) => openMenu(e.currentTarget, [
+  [t('rename'), renameStream],
+  S.streams.length > 1 && [t('deleteStream'), () => {
+    change(() => { S.streams.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); });
+    canvas.fit();
+    toast(t('streamDeleted'));
+  }],
+]);
+
+// Drawing
+function render() {
+  const g = app.graph = model.graph(app.stream), ready = g.readyCount();
+  // Texts being typed in "Add a task" survive, and so does the focus
+  const typed = [...document.querySelectorAll('.add')].map((i) => [i.id, i.value]), focus = document.activeElement?.closest?.('.add')?.id;
+  $('boards').replaceChildren(...app.stream.boards.map((b) => drawBoard(b, app)));
+  for (const [id, value] of typed) if ($(id)) $(id).value = value;
+  if (focus) $(focus)?.focus({ preventScroll: true });
+  push();
+  canvas.reset();
+
+  $('streams').replaceChildren(...S.streams.map((s, i) => h('button', { 'aria-pressed': i === S.cur, title: i === S.cur ? t('renameTip') : '', onclick: () => openStream(i), ondblclick: renameStream }, s.name)),
+    h('button.small', { id: 'streamMore', 'aria-label': t('streamActions'), onclick: streamMenu }, '⋯'),
+    h('button.small', { id: 'streamAdd', title: t('newStream'), 'aria-label': t('newStream'), onclick: addStream }, '+'));
+  $('langs').replaceChildren(...LANGS.map((l) => h('button', { 'aria-pressed': l === getLang(), onclick: () => chooseLang(l) }, l.toUpperCase())));
+  for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t);
+  for (const n of document.querySelectorAll('[data-title]')) { n.title = t(n.dataset.title); if (!n.dataset.t) n.setAttribute('aria-label', n.title); }
+  $('now').textContent = showNow ? t('backToBoards') : t('now', ready);
+  $('now').setAttribute('aria-pressed', showNow);
+  $('undo').disabled = !history.canUndo;
+  $('help').hidden = !settings.help;
+  $('empty').hidden = app.stream.boards.length > 0;
+  $('list').hidden = !showNow;
+  if (showNow) $('list').replaceChildren(drawNow(app));
+}
+/** Move the boards that a bigger one would cover. */
+function push() {
+  for (const { id, x, y } of settle(canvas.boxes())) {
+    const board = app.board(id), n = boardElement(id);
+    board.x = x; board.y = y;
+    n.style.left = x + 'px'; n.style.top = y + 'px';
+  }
+}
+function chooseLang(l) {
+  setLang(l);
+  settings.lang = l;
+  document.documentElement.lang = l;
+  save();
+  render();
+}
+function arrangeBoards() {
+  if (showNow) { showNow = false; render(); }
+  const g = app.graph, edges = app.stream.links.map(([a, b]) => [g.boardOf(a).id, g.boardOf(b).id]);
+  const spots = arrange(canvas.boxes(), edges);
+  canvas.slide(() => {
+    change(() => { for (const b of app.stream.boards) Object.assign(b, spots.get(b.id)); });
+    canvas.fit();
+  });
+}
+
+// Copies
+async function exportCopy() {
+  try { if (await saveCopy(`BoardWeave-${localDay()}.json`, serialize(S, settings))) toast(t('copySaved')); } catch (e) { toast(t('saveFailed', e.message ?? e), true); }
+}
+async function importCopy() {
+  let text;
+  try { text = await openCopy(); } catch (e) { return toast(t('readFailed', e.message ?? e), true); }
+  if (text === null) return;
+  const copy = deserialize(text);
+  if (!copy) return toast(t('copyBad'), true);
+  addStreams(copy.data.streams);
+  toast(t('copyAdded', copy.data.streams.length));
+}
+const moreMenu = (e) => openMenu(e.currentTarget, [
+  [t('saveCopy'), exportCopy],
+  [t('addCopy'), importCopy],
+  [t('addExamples'), () => addStreams(exampleStreams(getLang()))],
+  [t(settings.help ? 'hideHelp' : 'showHelp'), () => { settings.help = !settings.help; save(); render(); }],
+]);
+
+function step(kind) {
+  const text = history[kind](app.snapshot());
+  if (text === null) return;
+  closePopups();
+  app.restore(text);
+}
+
+$('now').onclick = () => { showNow = !showNow; render(); };
+$('arrange').onclick = () => { if (app.stream.boards.length) arrangeBoards(); };
+$('undo').onclick = () => step('undo');
+$('more').onclick = moreMenu;
+$('fit').onclick = canvas.fit;
+$('zoomIn').onclick = () => canvas.zoom(1.2);
+$('zoomOut').onclick = () => canvas.zoom(1 / 1.2);
+window.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest('input, textarea') || canvas.dragging) return;
+  const key = e.key.toLowerCase(), kind = key === 'y' || (key === 'z' && e.shiftKey) ? 'redo' : key === 'z' ? 'undo' : null;
+  if (kind) { e.preventDefault(); step(kind); }
+});
+window.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
+onClose(() => { document.activeElement?.blur(); return store.flush(); });
+
+let loaded = { data: null, settings: {}, problem: null };
+try { loaded = await store.load(); } catch (e) { unread = e; }
+settings = { ...settings, ...loaded.settings };
+setLang(settings.lang ?? systemLang(navigator.language));
+document.documentElement.lang = getLang();
+S = loaded.data ?? { version: model.VERSION, cur: 0, streams: exampleStreams(getLang()) };
+await document.fonts.ready;
+render();
+await document.fonts.ready; // the first texts ask for the font
+render();
+canvas.fit();
+if (unread) toast(t('readFailed', unread.message ?? unread), true);
+if (loaded.problem) toast(t(loaded.problem), true);
+document.body.dataset.ready = '';

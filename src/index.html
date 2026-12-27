@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoardWeave</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="tabs" id="streams"></div>
+  <button id="now" aria-pressed="false"></button>
+  <span class="space"></span>
+  <button id="arrange" data-t="arrange" data-title="arrangeTip"></button>
+  <button id="undo" data-t="undo" data-title="undoTip"></button>
+  <div class="tabs" id="langs" role="group" data-title="language"></div>
+  <button id="more" class="small" data-title="more">⋯</button>
+</header>
+<main>
+  <div id="canvas"><div id="world"><div id="boards"></div><svg id="lines"></svg></div></div>
+  <p id="help" data-t="help"></p>
+  <p id="empty" data-t="empty" hidden></p>
+  <footer>
+    <button id="zoomOut" data-title="zoomOut">−</button>
+    <button id="fit" data-t="fit"></button>
+    <button id="zoomIn" data-title="zoomIn">+</button>
+  </footer>
+  <div id="list" hidden></div>
+  <div id="toast" role="status" hidden></div>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+<div id="menu" hidden></div>
+<div id="form" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

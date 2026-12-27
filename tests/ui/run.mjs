@@ -1,0 +1,240 @@
+// UI check: drives the app (see app.mjs) through its main flows. ONLY=<part of a name> runs one scenario.
+//   NODE_PATH=$(npm root -g) node tests/ui/run.mjs [screenshot folder]
+import assert from 'node:assert/strict';
+import { app, close } from './app.mjs';
+import { serialize } from '../../src/store.js';
+import { exampleStreams } from '../../src/examples.js';
+import { newBoard, newStream, newTask } from '../../src/model.js';
+
+const shots = process.argv[2], only = process.env.ONLY ?? '';
+const file = (streams, settings = {}) => ({ 'boards.json': serialize({ version: 1, cur: 0, streams }, settings) });
+const overlaps = (p) => p.evaluate(() => {
+  const r = [...document.querySelectorAll('.board')].map((e) => e.getBoundingClientRect());
+  return r.some((a, i) => r.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+});
+const wrapped = (p) => p.evaluate(() => [...document.querySelectorAll('#boards .text')].filter((e) => e.offsetHeight > 26).map((e) => e.textContent));
+const lines = (p) => p.locator('#lines g').count();
+
+const all = [
+  ['first run shows the examples, one line per task', {}, async (p) => {
+    assert.equal(await p.locator('.board').count(), 4);
+    assert.deepEqual(await wrapped(p), []);
+    assert.equal(await overlaps(p), false);
+    if (shots) await p.screenshot({ path: shots + '/first.png' });
+    await p.getByText('Home', { exact: true }).click();
+    assert.deepEqual([await wrapped(p), await overlaps(p)], [[], false]);
+    if (shots) await p.screenshot({ path: shots + '/home.png' });
+  }],
+  ['lines show only on hover', {}, async (p) => {
+    assert.equal(await lines(p), 0);
+    await p.item('Publish the page').locator('.text').hover();
+    assert.equal(await lines(p), 5);
+    if (shots) await p.screenshot({ path: shots + '/lines.png' });
+    await p.item('Cave').locator('.text').hover();
+    assert.equal(await lines(p), 1);
+    await p.mouse.move(700, 5);
+    assert.equal(await lines(p), 0);
+  }],
+  ['finishing unblocks, by button and by dragging; undo and redo', {}, async (p) => {
+    const trailer = p.item('Record the trailer'), cave = p.item('Cave');
+    assert.ok(await p.is(trailer, 'locked'));
+    await cave.locator('.check').click();
+    assert.ok(!await p.is(trailer, 'locked') && await p.is(trailer, 'freed'));
+    assert.equal(await p.toast(), 'Unblocked: Record the trailer');
+    await p.keyboard.press('Control+z');
+    assert.ok(await p.is(trailer, 'locked'));
+    await p.keyboard.press('Control+y');
+    assert.ok(!await p.is(trailer, 'locked'));
+    await p.drag(await p.middle(trailer.locator('.text')), await p.middle(p.board('Store page').locator('.column.done h3')));
+    assert.ok(await p.is(trailer, 'done'));
+    await p.drag(await p.middle(trailer.locator('.text')), await p.middle(p.board('Demo').locator('.column.doing h3')));
+    assert.ok(await p.is(trailer, 'doing'));
+    assert.equal(await p.board('Demo').locator('.task').count(), 4);
+  }],
+  ['a blocked task cannot start', {}, async (p) => {
+    await p.drag(await p.middle(p.item('Publish the page').locator('.text')), await p.middle(p.board('Store page').locator('.column.doing h3')));
+    assert.match(await p.toast(), /^Still blocked\. It waits for: /);
+    assert.equal(await p.board('Store page').locator('.column.doing .task').count(), 0);
+    await p.drag(await p.middle(p.item('Final logo').locator('.text')), await p.middle(p.board('Art').locator('.column.doing h3')));
+    assert.match(await p.toast(), /the logo artist/);
+  }],
+  ['linking and unlinking', {}, async (p) => {
+    await p.link(p.item('Lighthouse'), p.item('Main menu'));
+    assert.ok(await p.is(p.item('Main menu'), 'locked'));
+    await p.link(p.item('Main menu'), p.item('Lighthouse'));
+    assert.match(await p.toast(), /loop/);
+    await p.link(p.item('Write the description'), p.item('Cave'));
+    assert.ok(await p.is(p.item('Cave'), 'locked'));
+    await p.menu(p.item('Main menu').locator('.badge'), 'Stop waiting for: Lighthouse');
+    assert.ok(!await p.is(p.item('Main menu'), 'locked'));
+    await p.item('Write the description').hover();
+    await p.menu(p.item('Write the description').locator('> .more'), 'Remove links…', 'Write the description → Cave');
+    assert.ok(!await p.is(p.item('Cave'), 'locked'));
+  }],
+  ['waiting for someone has its own look', {}, async (p) => {
+    const menu = p.item('Main menu');
+    await menu.hover();
+    await p.menu(menu.locator('.more'), 'Wait for someone');
+    await p.locator('#form textarea').fill('Ana'); await p.keyboard.press('Enter');
+    assert.ok(await p.is(menu, 'waiting'));
+    await menu.locator('.text').hover();
+    assert.equal(await p.locator('#tip').textContent(), 'Waiting for: Ana');
+    await p.menu(menu.locator('.badge.wait'), 'No longer waiting for: Ana');
+    assert.ok(!await p.is(menu, 'waiting'));
+    assert.match(await p.toast(), /^$|Unblocked/);
+  }],
+  ['comments', {}, async (p) => {
+    await p.item('Write the description').locator('.text').hover();
+    assert.match(await p.locator('#tip').textContent(), /first line/);
+    await p.menu(p.board('Demo').locator('.head .more'), 'Add comment');
+    await p.locator('#form textarea').fill('Only level 1'); await p.locator('#form .main').click();
+    await p.board('Demo').locator('h2').hover();
+    assert.equal(await p.locator('#tip').textContent(), 'Only level 1');
+    await p.board('Demo').locator('.mark').click();
+    await p.locator('#form').getByText('Remove').click();
+    assert.equal(await p.board('Demo').locator('.mark').count(), 0);
+  }],
+  ['create a workstream, boards, tasks and subtasks, and keep them', {}, async (p) => {
+    await p.locator('#streamAdd').click(); await p.keyboard.type('New'); await p.keyboard.press('Enter');
+    assert.ok(await p.locator('#empty').isVisible());
+    if (shots) await p.screenshot({ path: shots + '/empty.png' });
+    await p.mouse.dblclick(500, 300); await p.keyboard.type('Sound'); await p.keyboard.press('Enter');
+    const at = await p.board('Sound').boundingBox();
+    assert.ok(Math.abs(at.x - 500) < 3);
+    await p.board('Sound').locator('.add').click();
+    for (const x of ['Steps', 'Music']) { await p.keyboard.type(x); await p.keyboard.press('Enter'); }
+    assert.equal(await p.board('Sound').locator('.task').count(), 2);
+    await p.item('Steps').hover();
+    await p.menu(p.item('Steps').locator('.more'), 'Add subtask');
+    await p.locator('#form textarea').fill('Grass'); await p.keyboard.press('Enter');
+    await p.item('Music').locator('.text').dblclick(); await p.keyboard.type('Theme'); await p.keyboard.press('Enter');
+    const saved = await p.saved(), s = saved.streams.at(-1);
+    assert.deepEqual([s.name, s.boards[0].title, s.boards[0].tasks.map((t) => t.text), s.boards[0].tasks[0].subs[0].text], ['New', 'Sound', ['Steps', 'Theme'], 'Grass']);
+    assert.ok(await p.evaluate(() => window.__closed));
+    await p.menu(p.locator('#streamMore'), 'Delete workstream');
+    assert.equal(await p.locator('#streams [aria-pressed]').count(), 2);
+    await p.keyboard.press('Control+z');
+    assert.equal(await p.board('Sound').count(), 1);
+  }],
+  ['editing does not swallow the next click, nor create boards', {}, async (p) => {
+    await p.board('Demo').locator('h2').dblclick(); await p.keyboard.type('Beta');
+    await p.item('Cave').locator('.check').click();
+    assert.ok(await p.is(p.item('Cave'), 'done'));
+    assert.equal(await p.board('Beta').count(), 1);
+    await p.board('Beta').locator('h2').dblclick(); await p.keyboard.type('No'); await p.keyboard.press('Escape');
+    assert.equal(await p.board('Beta').count(), 1);
+    assert.equal(await p.locator('.board').count(), 4);
+    await p.item('Test the level').locator('.text').dblclick(); await p.keyboard.type('Try it');
+    await p.board('Art').locator('.add').click(); await p.keyboard.type('Icon'); await p.keyboard.press('Enter');
+    await p.item('Try it').waitFor(); await p.item('Icon').waitFor(); // the new name is saved a moment after the click
+    // Whatever is being typed survives that moment too
+    await p.item('Try it').locator('.text').dblclick(); await p.keyboard.type('Test it');
+    const add = p.board('Art').locator('.add');
+    await add.click(); await p.keyboard.type('So'); await p.item('Test it').waitFor(); await p.keyboard.type('und'); await p.keyboard.press('Enter');
+    await p.item('Sound').waitFor();
+  }],
+  ['column width: drag, double click and undo', {}, async (p) => {
+    const column = p.board('Store page').locator('.column.todo'), width = () => column.evaluate((e) => e.offsetWidth), before = await width();
+    const [x, y] = await p.middle(column.locator('.edge'));
+    await p.drag([x, y], [x - 70, y]);
+    assert.ok(await width() < before - 40);
+    assert.ok((await wrapped(p)).length > 0);
+    await column.locator('.edge').dblclick();
+    assert.equal(await width(), before);
+    await p.keyboard.press('Control+z');
+    assert.ok(await width() < before - 40);
+    await p.menu(p.board('Store page').locator('.head .more'), 'Fit columns to their text');
+    assert.equal(await width(), before);
+  }],
+  ['moving boards: no overlaps, Escape puts it back, Arrange', {}, async (p) => {
+    const demo = p.board('Demo'), start = await demo.boundingBox(), head = await p.middle(demo.locator('h2'));
+    await p.drag(head, [head[0] - 500, head[1]], { drop: false });
+    await p.keyboard.press('Escape'); await p.mouse.up();
+    assert.deepEqual(await demo.boundingBox(), start);
+    await p.drag(head, [head[0] - 500, head[1]]);
+    assert.equal(await overlaps(p), false);
+    await p.locator('#arrange').click(); await p.waitForTimeout(450);
+    assert.equal(await overlaps(p), false);
+    const x = async (n) => (await p.board(n).boundingBox()).x;
+    assert.ok(await x('Level 1') < await x('Art') && await x('Art') < await x('Store page') && await x('Store page') < await x('Demo'));
+    if (shots) await p.screenshot({ path: shots + '/arranged.png' });
+  }],
+  ['Now', {}, async (p) => {
+    await p.locator('#now').click();
+    assert.equal(await p.locator('#list h2').textContent(), 'What you can do now');
+    assert.equal(await p.locator('.entry b').first().textContent(), 'Place the enemies');
+    if (shots) await p.screenshot({ path: shots + '/now.png' });
+    await p.locator('.entry', { hasText: 'Final logo' }).getByText('Done waiting').click();
+    assert.equal(await p.locator('.entry', { hasText: 'Final logo' }).getByText('Start').count(), 1);
+    await p.locator('.entry').first().locator('> .check').click();
+    assert.notEqual(await p.locator('.entry b').first().textContent(), 'Place the enemies');
+    await p.locator('#now').click();
+    assert.ok(await p.is(p.item('Place the enemies'), 'done'));
+  }],
+  ['language: from the system, chosen and remembered', {}, async (p) => {
+    assert.equal(await p.locator('#arrange').textContent(), 'Ordenar');
+    assert.equal(await p.board('Arte').count(), 1);
+    await p.locator('#langs').getByText('EN').click();
+    assert.equal(await p.locator('#arrange').textContent(), 'Arrange');
+    assert.equal((await p.saved()).settings.lang, 'en');
+  }, { locale: 'es-ES' }],
+  ['copies: save, add and refuse other files', { 'C:\\other.json': '{"a":1}' }, async (p) => {
+    await p.next('C:\\copy');
+    await p.menu(p.locator('#more'), 'Save a copy…');
+    await p.locator('#toast').getByText('Copy saved.').waitFor();
+    await p.next('C:\\copy.json');
+    await p.menu(p.locator('#more'), 'Add workstreams from a copy…');
+    await p.locator('#toast').getByText('2 workstreams added.').waitFor();
+    assert.equal(await p.locator('#streams [aria-pressed]').count(), 4);
+    await p.next('C:\\other.json');
+    await p.menu(p.locator('#more'), 'Add workstreams from a copy…');
+    await p.locator('#toast.err').waitFor();
+  }],
+  ['a damaged file opens the last backup', { 'boards.json': '{"version":', 'backups/boards-2026-01-01.json': file(exampleStreams('en'))['boards.json'] }, async (p) => {
+    assert.match(await p.toast(), /damaged/);
+    assert.equal(await p.locator('.board').count(), 4);
+  }],
+  ['a file that cannot be read is never replaced', { ...file(exampleStreams('en')), __locked: '1' }, async (p) => {
+    assert.match(await p.toast(), /Could not read the file: file in use/);
+    const before = await p.disk('boards.json');
+    await p.item('Cave').locator('.check').click();
+    await p.evaluate(() => window.__close({ preventDefault() {} }));
+    assert.equal(await p.disk('boards.json'), before);
+  }],
+  ['a failed save warns and keeps the window open once', {}, async (p) => {
+    await p.evaluate(() => { window.__failWrites = true; });
+    await p.item('Cave').locator('.check').click();
+    await p.evaluate(() => window.__close({ preventDefault() {} }));
+    assert.match(await p.toast(), /disk full/);
+    assert.ok(!await p.evaluate(() => window.__closed));
+    await p.evaluate(() => { window.__failWrites = false; return window.__close({ preventDefault() {} }); });
+    assert.ok(await p.evaluate(() => window.__closed));
+    assert.ok(await p.disk('boards.json'));
+  }],
+  ['texts are never read as HTML', file([newStream('<b>s</b>', { boards: [newBoard('<img src=x>', 0, 0, { tasks: [newTask('<i>t</i>', { wait: '<u>w</u>' })] })] })]), async (p) => {
+    await p.locator('#now').click();
+    assert.equal(await p.locator('b b, .board img, i i, u').count(), 0);
+  }],
+  ['300 tasks stay quick', file([newStream('big', { boards: Array.from({ length: 30 }, (_, i) => newBoard('B' + i, (i % 6) * 420, Math.floor(i / 6) * 600, { tasks: Array.from({ length: 10 }, (_, j) => newTask(`Task ${i}-${j}`)) })) })]), async (p) => {
+    const ms = await p.evaluate(() => { const c = document.querySelector('.check'), t = performance.now(); c.click(); document.body.offsetHeight; return performance.now() - t; });
+    assert.ok(ms < 250, `${ms} ms`);
+  }],
+];
+
+let failed = 0;
+const queue = all.filter(([name]) => name.includes(only));
+async function worker() {
+  for (let s; (s = queue.shift());) {
+    const [name, files, run, options] = s, p = await app(files, options);
+    try { await run(p); assert.deepEqual(p.errors, []); console.log('ok    ', name); } catch (e) {
+      failed++;
+      console.log('FAILED', name, '\n ', e.message.split('\n').slice(0, 10).join('\n  '), p.errors);
+      await p.screenshot({ path: `/tmp/failed-${name.replace(/\W+/g, '-')}.png` });
+    }
+    await p.close();
+  }
+}
+await Promise.all([worker(), worker(), worker()]);
+await close();
+console.log(failed ? `${failed} failed` : 'all passed');
+process.exit(failed ? 1 : 0);

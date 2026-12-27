@@ -1,0 +1,24 @@
+BoardWeave {{VERSION}} - portable
+============================
+
+Unzip the folder and run BoardWeave.exe. No install needed, nothing else to copy.
+
+Your boards are saved by themselves in "BoardWeave_data", next to the exe (when the folder is writable), with a backup
+for each of the last 14 days of use. To update, replace BoardWeave.exe and keep that folder.
+To move a copy to another PC: "..." menu > Save a copy, and there, "..." menu > Add workstreams from a copy.
+
+First launch: Windows SmartScreen may say "Windows protected your PC" because the exe isn't digitally signed.
+Click "More info" > "Run anyway".
+
+Requires Microsoft Edge WebView2 Runtime (already included in Windows 11). If the app doesn't open, install it from:
+https://developer.microsoft.com/microsoft-edge/webview2/
+
+How to use
+- Double-click the background to create a board, and any text to edit it.
+- Drag tasks between Done, To do and In progress, or to another board.
+- Hover over a task and drag its lilac dot onto whatever has to wait for it. Subtasks have their own dot.
+- Click a padlock to see or remove what blocks a task.
+- "Now" lists only what you can do, with what unblocks the most first. "Arrange" places the boards in order.
+- The wheel zooms, and dragging the background moves around.
+
+BoardWeave is under the MIT License (LICENSE.txt). What it is built with is listed in THIRD-PARTY-NOTICES.txt.
