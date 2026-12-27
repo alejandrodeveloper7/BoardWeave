@@ -2,19 +2,22 @@
 //
 // data    { version, cur, streams }
 // stream  { id, name, boards, links }          links = [[from, to], …]: "to" waits for "from"
-// board   { id, title, x, y, widths, note, tasks }
+// board   { id, title, x, y, widths, note, kind, names, tasks, ideas, text }
+//         kind 'tasks', or 'notes' for a board that only has a text; names = own names of its columns
 // task    { id, text, doing, done, wait, note, subs }
 // sub     { id, text, done }
+// An idea is a task kept apart in its board: it does not count, block or show in "Now" until it moves to a column.
 // A link joins two items, and an item is a task or a subtask.
 export const VERSION = 1;
 export const COLUMNS = ['done', 'todo', 'doing'];
+export const columnsOf = (board) => (board.kind === 'notes' ? ['notes'] : COLUMNS);
 
 let serial = 0;
 export const uid = () => Date.now().toString(36) + (serial++).toString(36) + Math.random().toString(36).slice(2, 6);
 
 export const newSub = (text, id = uid()) => ({ id, text, done: false });
 export const newTask = (text, more = {}) => ({ id: uid(), text, doing: false, done: false, wait: '', note: '', subs: [], ...more });
-export const newBoard = (title, x = 0, y = 0, more = {}) => ({ id: uid(), title, x, y, widths: {}, note: '', tasks: [], ...more });
+export const newBoard = (title, x = 0, y = 0, more = {}) => ({ id: uid(), title, x, y, widths: {}, note: '', kind: 'tasks', names: {}, tasks: [], ideas: [], text: '', ...more });
 export const newStream = (name, more = {}) => ({ id: uid(), name, boards: [], links: [], ...more });
 
 export const columnOf = (task) => (task.done ? 'done' : task.doing ? 'doing' : 'todo');
@@ -131,12 +134,17 @@ export function setDone(task, done) {
   for (const s of task.subs) s.done = true;
 }
 
-/** Move a task to a column of a board, before another task or at the end. */
+/** Move a task or an idea to a column of a board, or to its 'ideas', before another one or at the end. */
 export function moveTask(stream, id, boardId, column, beforeId) {
-  const from = graph(stream).boardOf(id), to = stream.boards.find((b) => b.id === boardId);
-  const [task] = from.tasks.splice(from.tasks.findIndex((t) => t.id === id), 1);
-  const at = to.tasks.findIndex((t) => t.id === beforeId);
-  to.tasks.splice(at < 0 ? to.tasks.length : at, 0, task);
+  const board = stream.boards.find((b) => b.id === boardId), to = column === 'ideas' ? board.ideas : board.tasks;
+  const from = stream.boards.flatMap((b) => [b.tasks, b.ideas]).find((l) => l.some((t) => t.id === id));
+  const [task] = from.splice(from.findIndex((t) => t.id === id), 1);
+  const at = to.findIndex((t) => t.id === beforeId);
+  to.splice(at < 0 ? to.length : at, 0, task);
+  if (column === 'ideas') {
+    dropLinks(stream, idsOf(task));
+    task.wait = '';
+  }
   if (task.done !== (column === 'done')) setDone(task, column === 'done');
   task.doing = column === 'doing';
 }
@@ -150,7 +158,7 @@ export function removeSub(stream, task, id) {
 }
 export function removeTask(stream, task) {
   dropLinks(stream, idsOf(task));
-  for (const b of stream.boards) b.tasks = b.tasks.filter((t) => t !== task);
+  for (const b of stream.boards) for (const k of ['tasks', 'ideas']) b[k] = b[k].filter((t) => t !== task);
 }
 export function removeBoard(stream, board) {
   dropLinks(stream, board.tasks.flatMap(idsOf));
@@ -168,15 +176,18 @@ export function normalize(raw) {
   const streams = list(raw.streams).map((s) => {
     const used = new Set();
     const id = (v) => { const x = typeof v === 'string' && v && !used.has(v) ? v : uid(); used.add(x); return x; };
+    const tasks = (v) => list(v).map((t) => ({
+      id: id(t.id), text: text(t.text), doing: !!t.doing && !t.done, done: !!t.done, wait: text(t.wait), note: text(t.note),
+      subs: list(t.subs).map((u) => ({ id: id(u.id), text: text(u.text), done: !!u.done })),
+    }));
     const stream = {
       id: text(s.id) || uid(), name: text(s.name),
       boards: list(s.boards).map((b) => ({
         id: id(b.id), title: text(b.title), x: number(b.x), y: number(b.y), note: text(b.note),
-        widths: Object.fromEntries(COLUMNS.filter((k) => b.widths?.[k] > 0).map((k) => [k, number(b.widths[k])])),
-        tasks: list(b.tasks).map((t) => ({
-          id: id(t.id), text: text(t.text), doing: !!t.doing && !t.done, done: !!t.done, wait: text(t.wait), note: text(t.note),
-          subs: list(t.subs).map((u) => ({ id: id(u.id), text: text(u.text), done: !!u.done })),
-        })),
+        widths: Object.fromEntries([...COLUMNS, 'notes'].filter((k) => b.widths?.[k] > 0).map((k) => [k, number(b.widths[k])])),
+        kind: b.kind === 'notes' && !list(b.tasks).length && !list(b.ideas).length ? 'notes' : 'tasks', // never hide tasks
+        names: Object.fromEntries(COLUMNS.filter((k) => text(b.names?.[k])).map((k) => [k, b.names[k]])),
+        tasks: tasks(b.tasks), ideas: tasks(b.ideas).map((t) => ({ ...t, doing: false, done: false })), text: text(b.text),
       })),
       links: [],
     };
@@ -195,9 +206,7 @@ export function normalize(raw) {
 export function copyStream(stream) {
   const ids = new Map();
   const fresh = (id) => { ids.set(id, uid()); return ids.get(id); };
-  const boards = stream.boards.map((b) => ({
-    ...b, id: uid(), widths: { ...b.widths },
-    tasks: b.tasks.map((t) => ({ ...t, id: fresh(t.id), subs: t.subs.map((s) => ({ ...s, id: fresh(s.id) })) })),
-  }));
+  const tasks = (list) => list.map((t) => ({ ...t, id: fresh(t.id), subs: t.subs.map((s) => ({ ...s, id: fresh(s.id) })) }));
+  const boards = stream.boards.map((b) => ({ ...b, id: uid(), widths: { ...b.widths }, names: { ...b.names }, tasks: tasks(b.tasks), ideas: tasks(b.ideas) }));
   return { id: uid(), name: stream.name, boards, links: stream.links.map(([a, b]) => [ids.get(a), ids.get(b)]) };
 }

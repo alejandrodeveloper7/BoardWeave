@@ -6,9 +6,9 @@ import { createHistory } from './history.js';
 import { createStore, deserialize, localDay, serialize } from './store.js';
 import { files, onClose, openCopy, saveCopy } from './io.js';
 import { LANGS, getLang, setLang, systemLang, t } from './i18n.js';
-import { $, editInPlace, h, toast } from './ui/dom.js';
+import { $, afterPress, editInPlace, h, toast } from './ui/dom.js';
 import { askText, closePopups, openMenu } from './ui/popups.js';
-import { drawBoard } from './ui/boards.js';
+import { columnName, drawBoard } from './ui/boards.js';
 import { drawNow } from './ui/now.js';
 import { boardElement, createCanvas } from './ui/canvas.js';
 
@@ -16,6 +16,9 @@ let S = null;                       // data: { version, cur, streams }
 let settings = { help: true };      // { lang, help }
 let showNow = false;
 let unread = null;                  // why the data file could not be read
+let typing = null;                  // how the data was before writing in a board of notes
+let drawing = false;
+const openIdeas = new Set();        // boards with their ideas unfolded; not saved
 const history = createHistory();
 const store = createStore(files, { onError: (e) => toast(t('saveFailed', e.message ?? e), true) });
 
@@ -24,10 +27,13 @@ const app = {
   graph: null, // rebuilt by render()
   get stream() { return S.streams[S.cur]; },
   board: (id) => app.stream.boards.find((b) => b.id === id),
+  idea: (id) => app.stream.boards.flatMap((b) => b.ideas).find((x) => x.id === id),
+  ideasOpen: (board) => openIdeas.has(board.id),
   snapshot: () => JSON.stringify(S),
   /** After editing the data: remember it for undo, save and draw. */
   changed(before) {
     if (app.snapshot() !== before) { history.push(before); save(); }
+    if (typing !== null) typing = app.snapshot();
     render();
   },
   restore(text) {
@@ -46,6 +52,37 @@ const app = {
     change(() => app.stream.boards.push(board));
     app.edit(boardElement(board.id).querySelector('h2'), board, 'title');
   },
+  useFor(board, kind) {
+    change(() => { board.kind = kind; });
+    if (kind === 'notes') $('notes-' + board.id).focus();
+  },
+  renameColumn(node, board, column) {
+    editInPlace(node, columnName(board, column), t('editText'), (v) => change(() => {
+      if (v === t(column)) delete board.names[column]; else if (v !== null) board.names[column] = v;
+    }));
+  },
+
+  // A text of notes is kept with every key, and is one step of undo from the first key until the focus leaves
+  startNotes() { typing ??= app.snapshot(); },
+  typeNotes(board, text) { board.text = text; save(); },
+  endNotes() {
+    if (drawing || typing === null) return;
+    const before = typing;
+    typing = null;
+    if (app.snapshot() === before) return;
+    history.push(before);
+    afterPress(render);
+  },
+
+  toggleIdeas(board) {
+    const open = !openIdeas.delete(board.id);
+    if (open) openIdeas.add(board.id);
+    render();
+    if (!open) return;
+    canvas.reveal(boardElement(board.id).querySelector('.ideas'));
+    $('idea-' + board.id).focus({ preventScroll: true });
+  },
+  addIdea(board, text) { change(() => board.ideas.push(model.newTask(text))); },
   addTask(board, text) { change(() => board.tasks.push(model.newTask(text))); },
   toggle(item) {
     freeing(item, () => { if (item.subs) model.setDone(item, !item.done); else item.done = !item.done; });
@@ -53,7 +90,9 @@ const app = {
   toggleDoing(task) { change(() => { task.doing = !task.doing; }); },
   stopWaiting(task) { freeing(task, () => { task.wait = ''; }); },
   moveTask(id, boardId, column, beforeId) {
-    const task = app.graph.item(id), first = task.wait || app.graph.item(app.graph.holding({ ...task, done: false })[0]?.[0])?.text;
+    const task = app.graph.item(id);
+    if (!task || column === 'ideas') return freeing({ id }, () => model.moveTask(app.stream, id, boardId, column, beforeId));
+    const first = task.wait || app.graph.item(app.graph.holding({ ...task, done: false })[0]?.[0])?.text;
     if (column === 'doing' && !task.doing && first && app.graph.blocked({ ...task, done: false })) return toast(t('stillBlocked', first));
     freeing(task, () => model.moveTask(app.stream, id, boardId, column, beforeId));
   },
@@ -79,13 +118,25 @@ const app = {
       [t(task.note ? 'editComment' : 'addComment'), (a) => app.comment(task, a)],
       links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${name(l[0])} → ${name(l[1])}`, () => unlink(l)]))],
       !task.done && [t('waitFor'), (a) => askText(a, t('waitQuestion'), task.wait, (v) => change(() => { task.wait = v; }))],
+      [t('toIdea'), () => app.moveTask(task.id, app.graph.boardOf(task.id).id, 'ideas')],
       [t('deleteTask'), () => { change(() => model.removeTask(app.stream, task)); toast(t('taskDeleted')); }],
     ]);
   },
+  ideaMenu(idea, anchor) {
+    const board = app.stream.boards.find((b) => b.ideas.includes(idea));
+    openMenu(anchor, [
+      [t('toTask'), () => app.moveTask(idea.id, board.id, 'todo')],
+      [t(idea.note ? 'editComment' : 'addComment'), (a) => app.comment(idea, a)],
+      [t('deleteIdea'), () => { change(() => model.removeTask(app.stream, idea)); toast(t('ideaDeleted')); }],
+    ]);
+  },
   boardMenu(board, anchor) {
+    const notes = board.kind === 'notes';
     openMenu(anchor, [
       [t('rename'), () => app.edit(boardElement(board.id).querySelector('h2'), board, 'title')],
-      Object.keys(board.widths).length > 0 && [t('fitColumns'), () => change(() => { board.widths = {}; })],
+      Object.keys(board.names).length > 0 && [t('usualNames'), () => change(() => { board.names = {}; })],
+      notes && !board.text && [t('useTasks'), () => app.useFor(board, 'tasks')],
+      !notes && Object.keys(board.widths).length > 0 && [t('fitColumns'), () => change(() => { board.widths = {}; })],
       [t(board.note ? 'editComment' : 'addComment'), (a) => app.comment(board, a)],
       [t('deleteBoard'), () => { change(() => model.removeBoard(app.stream, board)); toast(t('boardDeleted')); }],
     ]);
@@ -142,11 +193,14 @@ const streamMenu = (e) => openMenu(e.currentTarget, [
 // Drawing
 function render() {
   const g = app.graph = model.graph(app.stream), ready = g.readyCount();
-  // Texts being typed in "Add a task" survive, and so does the focus
-  const typed = [...document.querySelectorAll('.add')].map((i) => [i.id, i.value]), focus = document.activeElement?.closest?.('.add')?.id;
+  // Texts being typed survive, and so does the focus
+  const typed = [...document.querySelectorAll('.add')].map((i) => [i.id, i.value]), focus = document.activeElement?.closest?.('.add, .page textarea');
+  const id = focus?.id, caret = focus && [focus.selectionStart, focus.selectionEnd];
+  drawing = true;
   $('boards').replaceChildren(...app.stream.boards.map((b) => drawBoard(b, app)));
   for (const [id, value] of typed) if ($(id)) $(id).value = value;
-  if (focus) $(focus)?.focus({ preventScroll: true });
+  if (id && $(id)) { $(id).focus({ preventScroll: true }); $(id).setSelectionRange(...caret); }
+  drawing = false;
   push();
   canvas.reset();
 

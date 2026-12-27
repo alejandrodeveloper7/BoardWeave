@@ -12,7 +12,7 @@ import { newBoard, newStream, newSub, newTask } from '../../src/model.js';
 const out = fileURLToPath(new URL('docs/images/', root));
 
 // Screenshot: the example of the first run, with the lines of one task
-const shot = await app({}, { width: 1400, height: 760, scale: 2 });
+const shot = await app({}, { width: 1400, height: 800, scale: 2 });
 await shot.item('Publish the page').locator('.text').hover();
 await shot.addStyleTag({ content: '#help { visibility: hidden }' });
 await shot.screenshot({ path: out + 'screenshot.png' });

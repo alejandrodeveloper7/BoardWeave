@@ -40,3 +40,19 @@ Its workstreams are added next to the current ones with new ids. Nothing can be 
 
 **D-012 · One window per data folder**
 Two copies saving to the same file would overwrite each other. An exclusively opened lock file, so no extra dependency is needed.
+
+**D-013 · Ideas belong to a board and are folded**
+An idea is not pending work: mixed with tasks it would fill "Now". One list per board keeps each idea next to what it is about.
+It unfolds over what is on its left without moving other boards, because it is open only for a moment. Whether it is open is not saved.
+Rejected: one board of ideas per workstream, far from the board each idea is about.
+
+**D-014 · An idea has the shape of a task**
+Subtasks and comments survive going to the ideas and back. Links are removed, since something that may never be done cannot block.
+
+**D-015 · Notes are a board with a single text**
+Comments are hidden until hover; these have to be in sight, so they get their own color and no columns. An empty board offers to become
+one, so there is still a single way to create boards. Rejected: another button or menu to create them.
+
+**D-016 · Columns can be renamed, not added**
+Three states cover "to design, in development, ready" as well as the usual names, and links and "Now" keep their meaning. When the
+last column has its own name its tasks are not crossed out, because it is usually a place to stay and not an end.

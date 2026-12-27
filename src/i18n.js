@@ -8,7 +8,7 @@ const TEXTS = {
     undo: 'Undo', undoTip: 'Undo (Ctrl+Z). Redo with Ctrl+Y', language: 'Language', more: 'More options',
     saveCopy: 'Save a copy…', addCopy: 'Add workstreams from a copy…', addExamples: 'Add the examples',
     showHelp: 'Show help', hideHelp: 'Hide help',
-    help: 'Double-click the background to create a board, and any text to edit it. Hover over a task to see its lines. Drag the lilac dot of a task or subtask onto whatever has to wait for it. Drag the edge of a column to change its width.',
+    help: 'Double-click the background to create a board, and any text to edit it. Hover over a task to see its lines. Drag the lilac dot of a task or subtask onto whatever has to wait for it. The arrow on the left of a board keeps its ideas.',
     empty: 'Double-click anywhere to create a board',
     zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Show all',
 
@@ -24,6 +24,11 @@ const TEXTS = {
     comment: 'Comment', addComment: 'Add comment', editComment: 'Edit comment',
     save: 'Save', cancel: 'Cancel', remove: 'Remove',
 
+    ideas: 'Ideas', showIdeas: 'Ideas for this board', hideIdeas: 'Hide the ideas', ideasOf: (b, n) => `Ideas of ${b}: ${n}`,
+    addIdea: 'Add an idea', addIdeaTo: (b) => `Add an idea to ${b}`, ideaActions: 'Idea actions', deleteIdea: 'Delete idea',
+    toTask: 'Turn into a task', toIdea: 'Move to ideas',
+    useNotes: 'Use for notes', useTasks: 'Use for tasks', notesHint: 'Write here…', usualNames: 'Use the usual column names',
+
     blocked: 'Blocked', waiting: 'Waiting', nBlocked: (n) => `${n} blocked`, nWaiting: (n) => `${n} waiting`,
     count: (a, b) => `${a} of ${b}`,
     lockTip: 'See or remove what blocks it', clockTip: 'See or end the wait',
@@ -37,7 +42,7 @@ const TEXTS = {
     subsDone: (a, b) => `${a} of ${b} subtasks done`, unlocks: (n, x) => `Unblocks ${n}: ${x}`,
     start: 'Start', waitingTitle: 'Waiting for someone', arrived: 'Done waiting',
 
-    streamDeleted: 'Workstream deleted. Undo brings it back.', boardDeleted: 'Board deleted. Undo brings it back.', taskDeleted: 'Task deleted. Undo brings it back.',
+    streamDeleted: 'Workstream deleted. Undo brings it back.', boardDeleted: 'Board deleted. Undo brings it back.', taskDeleted: 'Task deleted. Undo brings it back.', ideaDeleted: 'Idea deleted. Undo brings it back.',
     copySaved: 'Copy saved.', copyAdded: (n) => (n === 1 ? '1 workstream added.' : `${n} workstreams added.`), copyBad: 'That file is not a BoardWeave copy.',
     saveFailed: (e) => `Could not save your changes: ${e}`, readFailed: (e) => `Could not read the file: ${e}`,
     restored: 'Your data file was damaged. The last good backup has been opened, and the damaged file was kept.',
@@ -49,7 +54,7 @@ const TEXTS = {
     undo: 'Deshacer', undoTip: 'Deshacer (Ctrl+Z). Rehacer con Ctrl+Y', language: 'Idioma', more: 'Más opciones',
     saveCopy: 'Guardar una copia…', addCopy: 'Añadir frentes de una copia…', addExamples: 'Añadir los ejemplos',
     showHelp: 'Mostrar la ayuda', hideHelp: 'Ocultar la ayuda',
-    help: 'Doble clic en el fondo para crear un tablón, y en cualquier texto para editarlo. Pasa el ratón por una tarea para ver sus líneas. Arrastra el punto lila de una tarea o subtarea hasta lo que tiene que esperarla. Arrastra el borde de una columna para cambiar su ancho.',
+    help: 'Doble clic en el fondo para crear un tablón, y en cualquier texto para editarlo. Pasa el ratón por una tarea para ver sus líneas. Arrastra el punto lila de una tarea o subtarea hasta lo que tiene que esperarla. La flecha a la izquierda de un tablón guarda sus ideas.',
     empty: 'Doble clic en cualquier sitio para crear un tablón',
     zoomIn: 'Acercar', zoomOut: 'Alejar', fit: 'Ver todo',
 
@@ -65,6 +70,11 @@ const TEXTS = {
     comment: 'Comentario', addComment: 'Añadir comentario', editComment: 'Editar comentario',
     save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar',
 
+    ideas: 'Ideas', showIdeas: 'Ideas para este tablón', hideIdeas: 'Ocultar las ideas', ideasOf: (b, n) => `Ideas de ${b}: ${n}`,
+    addIdea: 'Añadir idea', addIdeaTo: (b) => `Añadir idea a ${b}`, ideaActions: 'Acciones de la idea', deleteIdea: 'Borrar idea',
+    toTask: 'Convertir en tarea', toIdea: 'Mover a ideas',
+    useNotes: 'Usar para notas', useTasks: 'Usar para tareas', notesHint: 'Escribe aquí…', usualNames: 'Usar los nombres de siempre en las columnas',
+
     blocked: 'Bloqueada', waiting: 'Esperando', nBlocked: (n) => (n === 1 ? '1 bloqueada' : `${n} bloqueadas`), nWaiting: (n) => `${n} esperando`,
     count: (a, b) => `${a} de ${b}`,
     lockTip: 'Ver o quitar lo que bloquea', clockTip: 'Ver o quitar la espera',
@@ -78,7 +88,7 @@ const TEXTS = {
     subsDone: (a, b) => `${a} de ${b} subtareas hechas`, unlocks: (n, x) => `Desbloquea ${n}: ${x}`,
     start: 'Empezar', waitingTitle: 'Esperando a alguien', arrived: 'Ya está',
 
-    streamDeleted: 'Frente borrado. Puedes recuperarlo con Deshacer.', boardDeleted: 'Tablón borrado. Puedes recuperarlo con Deshacer.', taskDeleted: 'Tarea borrada. Puedes recuperarla con Deshacer.',
+    streamDeleted: 'Frente borrado. Puedes recuperarlo con Deshacer.', boardDeleted: 'Tablón borrado. Puedes recuperarlo con Deshacer.', taskDeleted: 'Tarea borrada. Puedes recuperarla con Deshacer.', ideaDeleted: 'Idea borrada. Puedes recuperarla con Deshacer.',
     copySaved: 'Copia guardada.', copyAdded: (n) => (n === 1 ? '1 frente añadido.' : `${n} frentes añadidos.`), copyBad: 'Ese archivo no es una copia de BoardWeave.',
     saveFailed: (e) => `No se han podido guardar tus cambios: ${e}`, readFailed: (e) => `No se ha podido leer el archivo: ${e}`,
     restored: 'Tu archivo de datos estaba dañado. Se ha abierto la última copia buena y se ha conservado el dañado.',

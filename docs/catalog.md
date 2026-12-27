@@ -26,10 +26,10 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 | Export | Purpose |
 |---|---|
 | `newStream`, `newBoard`, `newTask`, `newSub`, `uid` | Create |
-| `COLUMNS`, `columnOf(task)`, `idsOf(task)` | `done`, `todo`, `doing`; ids of a task and its subtasks |
+| `COLUMNS`, `columnsOf(board)`, `columnOf(task)`, `idsOf(task)` | `done`, `todo`, `doing`; ids of a task and its subtasks. `columnsOf` is `['notes']` in a board of notes |
 | `graph(stream)` | `item`, `taskOf`, `boardOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
 | `freed(before, stream, changed)` | What a change unblocked |
-| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard` | Edits in place |
+| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard` | Edits in place. `moveTask` also moves to and from `ideas` |
 | `normalize(raw)`, `copyStream(stream)`, `VERSION` | Files |
 
 ## Layout (`src/layout.js`) – pure
@@ -50,15 +50,17 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 | `src/ui/dom.js` | `$`, `h(spec, props, …)`, `svg`, `icon(name)`, `toast(msg, err)`, `editInPlace(node, value, label, done)`, `afterPress(fn)` |
 | `src/ui/popups.js` | `openMenu(anchor, items)`, `askText(anchor, label, value, save)`, `showTip(anchor, text)`, `closePopups` |
 | `src/ui/lines.js` | `boxOf`, `curve`, `connect` |
-| `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks` |
+| `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks`, `columnName(board, column)` |
 | `src/ui/now.js` | `drawNow` |
-| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, reset, flash, slide}`, `boardElement(id)` |
+| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, reset, reveal, flash, slide}`, `boardElement(id)` |
 
 Patterns:
 - `change(edit)` in `app.js` for every edit; `freeing(item, edit)` when it may unblock something.
 - A new kind of drag = one entry in `kinds` of `canvas.js` (`start`, `move`, `drop`, `end`, `edits`).
+- A place where tasks can be dropped = an element with `data-board` and `data-column` that matches `COLUMN` in `canvas.js`.
+- An input to add things one after another: `adder` in `boards.js`. Its text survives `render()` through its id and the class `add`.
 - Fixed texts of `index.html`: `data-t="key"`, and `data-title="key"` for tooltips.
-- Colors by meaning: `--done`, `--doing`, `--block`, `--wait`, `--link`, `--mark`.
+- Colors by meaning: `--done`, `--doing`, `--block`, `--wait`, `--link`, `--mark`, `--notes*`.
 
 ## Scripts and tests
 - `scripts/dev-server.mjs` (`npm run dev`), `scripts/icon.mjs` (icons from `icon.svg`), `scripts/notices.mjs` (licenses for the zip).

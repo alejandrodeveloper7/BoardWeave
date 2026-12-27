@@ -20,6 +20,8 @@ index.html ─ app.js ──┬─ model.js     data, graph of links, edits     
 Described at the top of `src/model.js`. A link is `[from, to]` ("to" waits for "from") between two items of the same workstream.
 Blocked is never stored: `graph(stream)` works it out from the links, so it cannot be out of date.
 
+Ideas have the shape of a task and live in `board.ideas`, which `graph` does not read. That is why they never count, block or appear in "Now".
+
 ## Order graph
 To refuse loops and to know what a task unblocks, a task has two nodes: `start:` and `end:`. Its subtasks go after the start and
 before the end. A link leaves from the end of a task (or from a subtask) and arrives at the start of a task (or at a subtask).
@@ -29,6 +31,10 @@ before the end. A link leaves from the end of a task (or from a subtask) and arr
 2. The action edits the data in place inside `change()`, which keeps a text snapshot of how it was.
 3. `changed()` adds the snapshot to the history, asks `store` to save, and calls `render()`.
 4. `render()` builds a new `graph` and draws every board again. Then `settle` moves the boards that would be covered.
+
+Boards of notes are the exception: every key goes straight to the data and to `store` without drawing (`typeNotes`), and leaving the
+text adds one step to the history (`startNotes`, `endNotes`). The step is added before the click that took the focus away acts, so
+Undo and changing workstream work right after typing.
 
 Drags that edit while moving (boards, column width) take the snapshot at the start and call `changed()` at the end, or `restore()`
 if they are cancelled.

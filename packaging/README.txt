@@ -18,6 +18,9 @@ How to use
 - Drag tasks between Done, To do and In progress, or to another board.
 - Hover over a task and drag its lilac dot onto whatever has to wait for it. Subtasks have their own dot.
 - Click a padlock to see or remove what blocks a task.
+- The arrow on the left of a board unfolds its ideas. Drag one to a column to make it a task.
+- For a board of notes, create a board and click "Use for notes" while it is empty.
+- Double-click the name of a column to change it in that board.
 - "Now" lists only what you can do, with what unblocks the most first. "Arrange" places the boards in order.
 - The wheel zooms, and dragging the background moves around.
 
