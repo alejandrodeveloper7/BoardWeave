@@ -1,0 +1,67 @@
+# Catalog – what exists (check here before creating anything)
+
+Keep this in sync with the code, in the same commit.
+
+## Dependencies
+| Name | Version | Where | Why |
+|---|---|---|---|
+| tauri | 2 (`custom-protocol`) | Rust | Window and commands |
+| tauri-build | 2 | Rust build | Codegen, Windows resources |
+| tauri-plugin-dialog | 2 | Rust + `T.dialog` | Open / save dialogs for copies |
+| Figtree | 6.0.0 of `@fontsource-variable/figtree`, latin and latin-ext | `src/fonts/` | Typeface (D-007) |
+| rcedit | v2.0.0 | CI only | FileDescription on the exe |
+
+## Rust commands (`src-tauri/src/main.rs`)
+| Command | Signature | Notes |
+|---|---|---|
+| `read_data` | `(name) → text \| null` | null = does not exist |
+| `write_data` | `(name, text)` | Temp file + rename; creates the folder |
+| `list_data` | `(folder) → names` | A missing folder is empty |
+| `remove_data` | `(name)` | |
+| `read_copy`, `write_copy` | `(path)`, `(path, text)` | A file chosen in a dialog |
+
+Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safely`, `resolve_data_dir`, `single_instance`, `answer_show_requests`.
+
+## Model (`src/model.js`) – pure
+| Export | Purpose |
+|---|---|
+| `newStream`, `newBoard`, `newTask`, `newSub`, `uid` | Create |
+| `COLUMNS`, `columnOf(task)`, `idsOf(task)` | `done`, `todo`, `doing`; ids of a task and its subtasks |
+| `graph(stream)` | `item`, `taskOf`, `boardOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
+| `freed(before, stream, changed)` | What a change unblocked |
+| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard` | Edits in place |
+| `normalize(raw)`, `copyStream(stream)`, `VERSION` | Files |
+
+## Layout (`src/layout.js`) – pure
+`settle(boxes)` · `arrange(boxes, edges) → Map id → {x, y}` · `fitView(boxes, W, H)` · `zoomView(view, factor, cx, cy)` · `MIN_ZOOM`, `MAX_ZOOM`.
+
+## Others
+| Module | Exports |
+|---|---|
+| `src/history.js` | `createHistory(limit) → {push, undo, redo, canUndo}` |
+| `src/store.js` | `createStore(files, options) → {load, save, flush}`, `serialize`, `deserialize`, `localDay`, `DATA`, `BACKUPS`, `KEEP` |
+| `src/i18n.js` | `t(key, …)`, `setLang`, `getLang`, `systemLang`, `LANGS` |
+| `src/examples.js` | `exampleStreams(lang)` |
+| `src/io.js` | `files`, `saveCopy`, `openCopy`, `onClose`, `IS_TAURI` |
+
+## UI
+| Module | Exports |
+|---|---|
+| `src/ui/dom.js` | `$`, `h(spec, props, …)`, `svg`, `icon(name)`, `toast(msg, err)`, `editInPlace(node, value, label, done)`, `afterPress(fn)` |
+| `src/ui/popups.js` | `openMenu(anchor, items)`, `askText(anchor, label, value, save)`, `showTip(anchor, text)`, `closePopups` |
+| `src/ui/lines.js` | `boxOf`, `curve`, `connect` |
+| `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks` |
+| `src/ui/now.js` | `drawNow` |
+| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, reset, flash, slide}`, `boardElement(id)` |
+
+Patterns:
+- `change(edit)` in `app.js` for every edit; `freeing(item, edit)` when it may unblock something.
+- A new kind of drag = one entry in `kinds` of `canvas.js` (`start`, `move`, `drop`, `end`, `edits`).
+- Fixed texts of `index.html`: `data-t="key"`, and `data-title="key"` for tooltips.
+- Colors by meaning: `--done`, `--doing`, `--block`, `--wait`, `--link`, `--mark`.
+
+## Scripts and tests
+- `scripts/dev-server.mjs` (`npm run dev`), `scripts/icon.mjs` (icons from `icon.svg`), `scripts/notices.mjs` (licenses for the zip).
+- `tests/*.test.mjs`: model, layout, store, texts and history.
+- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `drag`, `link`, `menu`, `saved`.
+  `run.mjs` = scenarios, `images.mjs` = README images.

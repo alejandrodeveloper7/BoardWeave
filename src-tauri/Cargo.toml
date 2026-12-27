@@ -1,0 +1,22 @@
+[package]
+name = "boardweave"
+version = "0.1.0"
+edition = "2021"
+description = "BoardWeave - Task boards that know what blocks what"
+authors = ["alejandrodeveloper7"]
+license = "MIT"
+repository = "https://github.com/alejandrodeveloper7/BoardWeave"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-dialog = "2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
