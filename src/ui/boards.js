@@ -1,11 +1,12 @@
 // Draws boards, tasks and subtasks. `app` gives the questions (graph) and the actions; nothing here changes data.
 import { t } from '../i18n.js';
-import { COLUMNS, columnOf } from '../model.js';
+import { columnOf, columnsOf } from '../model.js';
 import { h, icon } from './dom.js';
 
 const LEAST = { done: 100, todo: 150, doing: 120 };
 /** A column fits its longest task on one line until someone sets its width. */
-export const columnTracks = (board) => COLUMNS.map((k) => (board.widths[k] ? board.widths[k] + 'px' : `minmax(${LEAST[k]}px, auto)`)).join(' ');
+export const columnTracks = (board) => columnsOf(board).map((k) => (board.widths[k] ? board.widths[k] + 'px' : k === 'notes' ? '340px' : `minmax(${LEAST[k]}px, auto)`)).join(' ');
+export const columnName = (board, column) => board.names[column] ?? t(column);
 
 export const checkbox = (item, toggle) => h('button.check', { 'aria-label': t(item.done ? 'markOpen' : 'markDone', item.text), onclick: toggle }, item.done && '✓');
 /** Padlock or clock. With `open` it is a button. */
@@ -36,23 +37,52 @@ function drawTask(task, app) {
     h('button.more', { 'aria-label': t('taskActions'), onclick: (e) => app.taskMenu(task, e.currentTarget) }, '⋯'), dot());
 }
 
+/** Input that adds what is typed on Enter and stays ready for the next one. */
+const adder = (id, hint, label, add) => h('input.add', { id, size: 12, placeholder: hint, 'aria-label': label, onkeydown: (e) => {
+  const text = e.target.value.trim();
+  if (e.key === 'Enter' && text) { e.target.value = ''; add(text); }
+} });
+
 function drawColumn(board, column, app) {
   return h('div.column.' + column, { data: { board: board.id, column } },
-    h('h3', t(column)), board.tasks.filter((x) => columnOf(x) === column).map((x) => drawTask(x, app)),
-    column === 'todo' && h('input.add', { id: 'add-' + board.id, size: 12, placeholder: t('addTask'), 'aria-label': t('addTaskTo', board.title), onkeydown: (e) => {
-      const text = e.target.value.trim();
-      if (e.key === 'Enter' && text) { e.target.value = ''; app.addTask(board, text); }
-    } }),
+    h('h3', { title: t('renameTip'), ondblclick: (e) => app.renameColumn(e.currentTarget, board, column) }, columnName(board, column)),
+    board.tasks.filter((x) => columnOf(x) === column).map((x) => drawTask(x, app)),
+    column === 'todo' && adder('add-' + board.id, t('addTask'), t('addTaskTo', board.title), (text) => app.addTask(board, text)),
+    column === 'todo' && !board.tasks.length && !board.ideas.length && h('button.useNotes', { onclick: () => app.useFor(board, 'notes') }, t('useNotes')),
     h('div.edge', { title: t('columnTip'), ondblclick: () => app.fitColumn(board, column) }));
 }
 
+const drawIdea = (idea, app) => h('div.idea', { data: { id: idea.id } },
+  editable('div.text', idea, 'text', app), idea.subs.map((s) => h('div.part', s.text)),
+  commentMark(idea, app), h('button.more', { 'aria-label': t('ideaActions'), onclick: (e) => app.ideaMenu(idea, e.currentTarget) }, '⋯'));
+
+/** The ideas of a board, folded in a tab on its left edge. Tasks can be dropped on the tab too. */
+function drawIdeas(board, app) {
+  const data = { board: board.id, column: 'ideas' }, toggle = () => app.toggleIdeas(board), n = board.ideas.length;
+  if (!app.ideasOpen(board)) return h('button.flap' + (n ? '.some' : ''), { data, title: t('showIdeas'), 'aria-label': t('ideasOf', board.title, n), onclick: toggle }, '‹', n > 0 && h('b', n));
+  return h('div.column.ideas', { data },
+    h('div.row', h('h3', t('ideas')), h('button.fold', { title: t('hideIdeas'), 'aria-label': t('hideIdeas'), onclick: toggle }, '›')),
+    board.ideas.map((x) => drawIdea(x, app)),
+    adder('idea-' + board.id, t('addIdea'), t('addIdeaTo', board.title), (text) => app.addIdea(board, text)));
+}
+
+/** A board with only a text, saved while it is typed. */
+const drawNotes = (board, app) => h('section.board.notes', { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
+  h('div.head', editable('h2', board, 'title', app), h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app)),
+  h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, h('div.column.page', { data: { board: board.id, column: 'notes' } },
+    h('textarea', { id: 'notes-' + board.id, value: board.text, spellcheck: false, placeholder: t('notesHint'), 'aria-label': board.title,
+      onfocus: app.startNotes, oninput: (e) => app.typeNotes(board, e.target.value), onblur: app.endNotes }),
+    h('div.edge', { ondblclick: () => app.fitColumn(board, 'notes') }))));
+
 export function drawBoard(board, app) {
+  if (board.kind === 'notes') return drawNotes(board, app);
   const count = (test) => board.tasks.filter(test).length;
   const done = count((x) => x.done), locked = count(app.graph.locked), waiting = count(app.graph.waiting), all = board.tasks.length;
-  return h('section.board' + (all && done === all ? '.finished' : ''), { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
+  return h('section.board' + (all && done === all ? '.finished' : '') + (board.names.done ? '.renamed' : ''), { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
     h('div.head', editable('h2', board, 'title', app),
       waiting > 0 && badge('clock', t('nWaiting', waiting)), locked > 0 && badge('lock', t('nBlocked', locked)), h('small', t('count', done, all)),
       h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app)),
     h('div.progress', h('i', { style: `width:${all ? done / all * 100 : 0}%` })),
-    h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, COLUMNS.map((k) => drawColumn(board, k, app))));
+    h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, columnsOf(board).map((k) => drawColumn(board, k, app))),
+    drawIdeas(board, app));
 }

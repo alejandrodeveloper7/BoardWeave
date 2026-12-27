@@ -103,6 +103,26 @@ test('deleting takes the links along', () => {
   assert.equal(s.links.length, 2);
 });
 
+test('ideas are apart: they do not count until they move to a column', () => {
+  const s = make([['b', 'c'], ['c', 'd']]), count = m.graph(s).readyCount();
+  s.boards[0].ideas.push(T('i', { subs: [sub('i1')], note: 'n' }));
+  assert.equal(m.graph(s).readyCount(), count);
+  m.moveTask(s, 'i', 'B', 'todo', 'd');
+  assert.deepEqual(s.boards.map((b) => [b.tasks.length, b.ideas.length]), [[2, 0], [3, 0]]);
+  m.moveTask(s, 'c', 'A', 'ideas');
+  assert.deepEqual([s.boards[0].ideas[0].id, s.links], ['c', []], 'its links go away');
+  m.removeTask(s, s.boards[0].ideas[0]);
+  assert.equal(s.boards[0].ideas.length, 0);
+});
+
+test('files of 0.1 open, and notes never hide tasks', () => {
+  const { kind, names, ideas, text, ...old } = m.newBoard('Old', 0, 0, { tasks: [T('x')] });
+  const [b] = m.normalize({ version: 1, cur: 0, streams: [{ boards: [old] }] }).streams[0].boards;
+  assert.deepEqual([b.kind, b.names, b.ideas, b.text, b.tasks.length], ['tasks', {}, [], '', 1]);
+  const [c] = m.normalize({ version: 1, cur: 0, streams: [{ boards: [{ ...old, kind: 'notes', names: { done: 'Ready', doing: 3, other: 'x' } }] }] }).streams[0].boards;
+  assert.deepEqual([c.kind, c.names], ['tasks', { done: 'Ready' }]);
+});
+
 test('normalize repairs what it can and refuses what is not ours', () => {
   for (const bad of [null, 3, {}, { version: 1 }, { version: 1, streams: [] }, { streams: [{}] }]) assert.equal(m.normalize(bad), null);
   const s = make([['a1', 'c']]);
@@ -119,7 +139,7 @@ test('normalize repairs what it can and refuses what is not ours', () => {
 test('a copied stream has its own ids and the same links', () => {
   const s = exampleStreams('en')[0], c = m.copyStream(s), names = (x) => { const g = m.graph(x); return x.links.map((l) => l.map((id) => g.item(id).text)); };
   assert.deepEqual(names(c), names(s));
-  const ids = (x) => x.boards.flatMap((b) => [b.id, ...b.tasks.flatMap(m.idsOf)]);
+  const ids = (x) => x.boards.flatMap((b) => [b.id, ...[...b.tasks, ...b.ideas].flatMap(m.idsOf)]);
   assert.equal(new Set([...ids(s), ...ids(c)]).size, ids(s).length * 2);
 });
 

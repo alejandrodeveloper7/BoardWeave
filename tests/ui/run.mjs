@@ -17,7 +17,7 @@ const lines = (p) => p.locator('#lines g').count();
 
 const all = [
   ['first run shows the examples, one line per task', {}, async (p) => {
-    assert.equal(await p.locator('.board').count(), 4);
+    assert.equal(await p.locator('.board').count(), 5);
     assert.deepEqual(await wrapped(p), []);
     assert.equal(await overlaps(p), false);
     if (shots) await p.screenshot({ path: shots + '/first.png' });
@@ -123,7 +123,7 @@ const all = [
     assert.equal(await p.board('Beta').count(), 1);
     await p.board('Beta').locator('h2').dblclick(); await p.keyboard.type('No'); await p.keyboard.press('Escape');
     assert.equal(await p.board('Beta').count(), 1);
-    assert.equal(await p.locator('.board').count(), 4);
+    assert.equal(await p.locator('.board').count(), 5);
     await p.item('Test the level').locator('.text').dblclick(); await p.keyboard.type('Try it');
     await p.board('Art').locator('.add').click(); await p.keyboard.type('Icon'); await p.keyboard.press('Enter');
     await p.item('Try it').waitFor(); await p.item('Icon').waitFor(); // the new name is saved a moment after the click
@@ -132,6 +132,72 @@ const all = [
     const add = p.board('Art').locator('.add');
     await add.click(); await p.keyboard.type('So'); await p.item('Test it').waitFor(); await p.keyboard.type('und'); await p.keyboard.press('Enter');
     await p.item('Sound').waitFor();
+  }],
+  ['ideas: unfold, add, turn into a task by dragging and back', {}, async (p) => {
+    const level = p.board('Level 1'), idea = (x) => p.locator('.idea').filter({ hasText: x });
+    assert.equal(await level.locator('.flap b').textContent(), '2');
+    await level.locator('.flap').click();
+    assert.ok((await level.locator('.ideas').boundingBox()).x > 0, 'it can be seen even when the board was next to the edge');
+    await p.keyboard.type('Rain'); await p.keyboard.press('Enter');
+    assert.equal(await idea('Rain').count(), 1);
+    assert.equal((await p.saved()).streams[0].boards[2].x, 600, 'no other board moves');
+    if (shots) await p.screenshot({ path: shots + '/ideas.png' });
+    const ready = await p.locator('#now').textContent();
+    await p.drag(await p.middle(idea('Rain').locator('.text')), await p.middle(level.locator('.column.todo h3')));
+    assert.equal(await level.locator('.column.todo').locator(p.item('Rain')).count(), 1);
+    assert.notEqual(await p.locator('#now').textContent(), ready);
+    await level.locator('.fold').click();
+    // A task that others wait for goes back to the ideas, dropped on the closed tab
+    await p.drag(await p.middle(p.item('Publish the page').locator('.text')), await p.middle(p.board('Store page').locator('.flap')));
+    assert.equal(await p.board('Store page').locator('.flap b').textContent(), '1');
+    assert.ok(!await p.is(p.item('Link to the store'), 'locked'));
+    await p.keyboard.press('Control+z');
+    assert.ok(await p.is(p.item('Link to the store'), 'locked'));
+    await level.locator('.flap').click();
+    await idea('Fog').hover();
+    await p.menu(idea('Fog').locator('.more'), 'Delete idea');
+    assert.equal(await idea('Fog').count(), 0);
+    await idea('secret').locator('.text').dblclick(); await p.keyboard.type('Cellar'); await p.keyboard.press('Enter');
+    await idea('Cellar').hover();
+    await p.menu(idea('Cellar').locator('.more'), 'Turn into a task');
+    assert.equal(await p.item('Cellar').count(), 1);
+  }],
+  ['boards of notes', {}, async (p) => {
+    await p.locator('#streamAdd').click(); await p.keyboard.type('New'); await p.keyboard.press('Enter');
+    await p.mouse.dblclick(500, 300); await p.keyboard.type('Remember');
+    await p.locator('.useNotes').click(); // while the title is still being edited
+    await p.board('Remember').waitFor();
+    await p.keyboard.type('One'); await p.keyboard.press('Enter'); await p.keyboard.type('Two');
+    const text = p.locator('.notes textarea');
+    assert.equal(await text.inputValue(), 'One\nTwo');
+    await p.locator('#undo').click();
+    assert.equal(await text.inputValue(), '', 'one step of undo');
+    await p.keyboard.press('Control+y');
+    assert.equal(await text.inputValue(), 'One\nTwo');
+    await text.click(); await p.keyboard.press('Control+End'); await p.keyboard.type('!');
+    await p.locator('#streams').getByText('Home').click(); // changing workstream right after typing
+    await p.locator('#streams').getByText('New', { exact: true }).click();
+    assert.equal(await text.inputValue(), 'One\nTwo!');
+    // A task cannot be dropped there
+    await p.mouse.dblclick(200, 500); await p.keyboard.press('Enter');
+    await p.board('New board').locator('.add').click(); await p.keyboard.type('Task'); await p.keyboard.press('Enter');
+    await p.drag(await p.middle(p.item('Task').locator('.text')), await p.middle(text));
+    assert.equal(await p.item('Task').count(), 1);
+    const [note] = (await p.saved()).streams.at(-1).boards;
+    assert.deepEqual([note.kind, note.title, note.text, note.tasks.length], ['notes', 'Remember', 'One\nTwo!', 0]);
+  }],
+  ['own names for the columns of a board', {}, async (p) => {
+    const demo = p.board('Demo');
+    await demo.locator('.column.doing h3').dblclick(); await p.keyboard.type('In development'); await p.keyboard.press('Enter');
+    await demo.locator('.column.done h3').dblclick(); await p.keyboard.type('Ready to use'); await p.keyboard.press('Enter');
+    await p.item('Main menu').locator('.check').click();
+    assert.equal(await p.item('Main menu').locator('.text').evaluate((e) => getComputedStyle(e).textDecorationLine), 'none');
+    assert.equal(await p.board('Art').locator('.column.done h3').textContent(), 'Done');
+    await p.locator('#langs').getByText('ES').click();
+    assert.deepEqual(await demo.locator('h3').allTextContents(), ['Ready to use', 'Pendiente', 'In development']);
+    if (shots) await p.screenshot({ path: shots + '/names.png' });
+    await p.menu(demo.locator('.head .more'), 'Usar los nombres de siempre en las columnas');
+    assert.deepEqual(await demo.locator('h3').allTextContents(), ['Hechas', 'Pendiente', 'En proceso']);
   }],
   ['column width: drag, double click and undo', {}, async (p) => {
     const column = p.board('Store page').locator('.column.todo'), width = () => column.evaluate((e) => e.offsetWidth), before = await width();
@@ -192,7 +258,7 @@ const all = [
   }],
   ['a damaged file opens the last backup', { 'boards.json': '{"version":', 'backups/boards-2026-01-01.json': file(exampleStreams('en'))['boards.json'] }, async (p) => {
     assert.match(await p.toast(), /damaged/);
-    assert.equal(await p.locator('.board').count(), 4);
+    assert.equal(await p.locator('.board').count(), 5);
   }],
   ['a file that cannot be read is never replaced', { ...file(exampleStreams('en')), __locked: '1' }, async (p) => {
     assert.match(await p.toast(), /Could not read the file: file in use/);

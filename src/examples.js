@@ -9,7 +9,8 @@ const GAME = {
       { text: ['Sketch the map', 'Dibujar el mapa'], done: true },
       { id: 'enemies', text: ['Place the enemies', 'Colocar los enemigos'], doing: true, subs: [
         { text: ['Harbor', 'Puerto'], done: true }, { id: 'lighthouse', text: ['Lighthouse', 'Faro'] }, { id: 'cave', text: ['Cave', 'Cueva'] }] },
-      { id: 'test', text: ['Test the level', 'Probar el nivel'] }] },
+      { id: 'test', text: ['Test the level', 'Probar el nivel'] }],
+    ideas: [['A secret room behind the waterfall', 'Una sala secreta tras la cascada'], ['Fog in the harbor', 'Niebla en el puerto']] },
     { title: ['Art', 'Arte'], x: 0, y: 330, tasks: [
       { id: 'logo', text: ['Final logo', 'Logo final'], wait: ['the logo artist', 'la persona del logo'] },
       { id: 'shots', text: ['Take screenshots', 'Hacer capturas'] },
@@ -22,6 +23,9 @@ const GAME = {
       { id: 'menu', text: ['Main menu', 'Menú principal'], doing: true },
       { id: 'wishlist', text: ['Link to the store', 'Enlace a la tienda'] },
       { id: 'send', text: ['Send it to players', 'Enviarla a jugadores'] }] },
+    { title: ['Remember', 'Para recordar'], x: 600, y: 420, text: [
+      'The demo lasts 20 minutes at most.\n\nColors: cold at sea, warm in the caves.',
+      'La demo dura 20 minutos como mucho.\n\nColores: fríos en el mar, cálidos en las cuevas.'] },
   ],
   links: [['enemies', 'test'], ['lighthouse', 'shots'], ['cave', 'trailer'], ['logo', 'capsule'], ['shots', 'publish'], ['capsule', 'publish'],
     ['about', 'publish'], ['trailer', 'publish'], ['publish', 'wishlist'], ['menu', 'send'], ['wishlist', 'send'], ['test', 'send']],
@@ -50,8 +54,8 @@ const HOME = {
 function build(plan, k) {
   const ids = {}, text = (pair) => (pair ? pair[k] : '');
   const boards = plan.boards.map((b) => newBoard(text(b.title), b.x, b.y, {
-    note: text(b.note),
-    tasks: b.tasks.map((p) => {
+    note: text(b.note), kind: b.text ? 'notes' : 'tasks', text: text(b.text), ideas: (b.ideas ?? []).map((x) => newTask(text(x))),
+    tasks: (b.tasks ?? []).map((p) => {
       const task = newTask(text(p.text), { doing: !!p.doing, done: !!p.done, wait: text(p.wait), note: text(p.note) });
       if (p.id) ids[p.id] = task.id;
       task.subs = (p.subs ?? []).map((q) => {

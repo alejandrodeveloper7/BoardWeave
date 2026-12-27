@@ -10,9 +10,9 @@
 
 ## Highlights
 
-- **Blocked means blocked.** Link two tasks and the second one stays locked until the first is done. You never update a "blocked" label by hand.
+- **Blocked means blocked.** Link two tasks, on the same board or not, and the second one stays locked until the first is done. You never update a "blocked" label by hand.
 - **"Now" answers the question.** A list with only what you can start today. What unblocks the most is at the top.
-- **Links between boards.** The trailer can wait for a level, and the store page for the trailer, each on its own board.
+- **Ideas stay out of the way.** Each board keeps its ideas folded on its left edge. Drag one to a column when it is time to do it.
 - **Calm by default.** Lines appear only when you hover over a task, and every task fits on one line.
 - **Yours and offline.** No account and no install. Everything is saved in a folder next to the app, with daily backups.
 
@@ -22,11 +22,14 @@
 - **Boards:**
   - Double-click the background to create one, and drag it anywhere. Boards move aside when another one grows, so they never cover each other.
   - Three columns: Done, To do and In progress. They fit their longest task, or the width you give them.
+  - Rename the columns of any board, for example To design, In development and Ready to use.
   - "Arrange" places the boards from left to right, following their links.
 - **Tasks:**
   - Drag them between columns and boards, or finish them with one click.
   - Subtasks with their own checkbox.
   - Comments that show up on hover, like in a spreadsheet, for tasks and boards.
+- **Ideas:** a list for each board, behind the arrow on its left edge. Ideas do not count as pending. Drag them to a column to turn them into tasks, or drag a task there to leave it for later.
+- **Notes:** boards of their own color with only a text, always in sight.
 - **Links:**
   - From a task or a subtask to another task or subtask. Drag the lilac dot to make one.
   - Click the padlock to see what blocks a task and to remove the link.

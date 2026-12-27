@@ -1,10 +1,15 @@
 # Progress
 
-_Version: 0.1.0_
+_Version: 0.2.0_
 
 ## State
-First version. The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
+The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.2.0)
+- Ideas folded on the left edge of each board; to a column and back by dragging or from the menu.
+- Boards of notes: only a text, saved while it is typed.
+- Own names for the columns of a board.
 
 ## Done (v0.1.0)
 - Workstreams, boards with three columns, tasks, subtasks, comments, waiting for someone.
@@ -14,8 +19,9 @@ Not checked yet in the native window: file dialogs, closing with unsaved changes
 - English and Spanish. Two example workstreams on the first run.
 
 ## Next steps
-- Try 0.1.0 on Windows and fix what shows up.
+- Try 0.2.0 on Windows and fix what shows up.
 - Features to be defined from daily use as a replacement for a spreadsheet of workstreams.
 
 ## Ideas, not decided
-- Search, dates, time estimates, a shopping list across boards, a phone view of "Now".
+- Dates and reminders are left to a separate app: they need to notify with the window closed, and nothing here depends on a date.
+- Search, time estimates, a shopping list across boards, a phone view of "Now".

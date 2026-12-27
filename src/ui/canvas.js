@@ -38,15 +38,16 @@ export function createCanvas(app) {
     }));
   }
   function look(e) {
-    const n = e.target.closest?.('.sub, .task, .head');
+    const n = e.target.closest?.('.sub, .task, .idea, .head');
     if (!n || !canvas.contains(n)) { hover(null); $('tip').hidden = true; return; }
     const board = n.matches('.head') && app.board(n.parentNode.dataset.id), id = n.dataset.id;
     hover(id ?? null);
-    const about = board || app.graph.taskOf(id);
+    const about = board || (app.graph.taskOf(id) ?? app.idea(id));
     showTip(n.closest('.task') ?? n, about && [about.wait && !about.done && t('waitsFor', about.wait), about.note].filter(Boolean).join('\n'));
   }
 
   // Dragging. Each kind has move(dx, dy, event), and drop(event) unless there is nothing to do at the end.
+  const COLUMN = '.column:not(.page), .flap'; // where a task can be dropped
   const under = (e, selector) => document.elementFromPoint(e.clientX, e.clientY)?.closest(selector);
   const only = (cls, n) => { for (const o of canvas.querySelectorAll('.' + cls)) o.classList.remove(cls); n?.classList.add(cls); };
   const kinds = {
@@ -70,14 +71,14 @@ export function createCanvas(app) {
       };
     },
     task(id) {
-      const ghost = h('div.ghost', app.graph.item(id).text);
+      const ghost = h('div.ghost', (app.graph.item(id) ?? app.idea(id)).text);
       return {
         start() { el(id).classList.add('dragged'); document.body.append(ghost); hover(null); },
-        move(dx, dy, e) { ghost.style.left = e.clientX + 8 + 'px'; ghost.style.top = e.clientY + 4 + 'px'; only('over', under(e, '.column')); },
+        move(dx, dy, e) { ghost.style.left = e.clientX + 8 + 'px'; ghost.style.top = e.clientY + 4 + 'px'; only('over', under(e, COLUMN)); },
         drop(e) {
-          const column = under(e, '.column');
+          const column = under(e, COLUMN);
           if (!column) return;
-          const next = [...column.querySelectorAll('.task')].find((n) => { const r = n.getBoundingClientRect(); return n.dataset.id !== id && e.clientY < r.top + r.height / 2; });
+          const next = [...column.querySelectorAll('.task, .idea')].find((n) => { const r = n.getBoundingClientRect(); return n.dataset.id !== id && e.clientY < r.top + r.height / 2; });
           app.moveTask(id, column.dataset.board, column.dataset.column, next?.dataset.id);
         },
         end: () => ghost.remove(),
@@ -97,9 +98,9 @@ export function createCanvas(app) {
     },
   };
   function begin(e) {
-    if (e.button || drag || e.target.closest('button, input')) return;
+    if (e.button || drag || e.target.closest('button, input, textarea')) return;
     const on = (s) => e.target.closest(s);
-    const kind = on('.edge') ? kinds.column(on('.edge')) : on('.dot') ? kinds.link(on('.sub, .task').dataset.id) : on('.task') ? kinds.task(on('.task').dataset.id)
+    const kind = on('.edge') ? kinds.column(on('.edge')) : on('.dot') ? kinds.link(on('.sub, .task').dataset.id) : on('.task, .idea') ? kinds.task(on('.task, .idea').dataset.id)
       : on('.head') ? kinds.board(on('.board').dataset.id) : on('.board') ? null : kinds.pan();
     if (!kind) return;
     if (document.activeElement !== document.body) document.activeElement.blur();
@@ -142,6 +143,11 @@ export function createCanvas(app) {
     get dragging() { return !!drag; },
     /** After drawing the boards again: the old lines point to elements that are gone. */
     reset() { hovered = null; $('lines').replaceChildren(); },
+    /** Move the view just enough to show an element that is out on the left. */
+    reveal(node) {
+      const hiddenPart = canvas.getBoundingClientRect().left + 12 - node.getBoundingClientRect().left;
+      if (hiddenPart > 0) place({ ...view, x: view.x + hiddenPart });
+    },
     /** Mark items for a moment. */
     flash(ids) { for (const id of ids) el(id)?.classList.add('freed'); },
     /** Let the boards slide to their new place. */
