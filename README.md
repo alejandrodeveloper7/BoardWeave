@@ -26,7 +26,7 @@
   - "Arrange" places the boards from left to right, following their links.
 - **Tasks:**
   - Drag them between columns and boards, or finish them with one click.
-  - Subtasks with their own checkbox.
+  - Subtasks with their own checkbox. Right-click a task to add several in a row.
   - Comments that show up on hover, like in a spreadsheet, for tasks and boards.
 - **Ideas:** a list for each board, behind the arrow on its left edge. Ideas do not count as pending. Drag them to a column to turn them into tasks, or drag a task there to leave it for later.
 - **Notes:** boards of their own color with only a text, always in sight.

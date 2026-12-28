@@ -5,7 +5,9 @@ import { $, h } from './dom.js';
 function placeAt(el, anchor) {
   el.hidden = false;
   const r = anchor.getBoundingClientRect(), fit = (v, size, max) => Math.max(8, Math.min(v, max - size - 8));
-  el.style.left = fit(r.right + 6, el.offsetWidth, innerWidth) + 'px';
+  // On the right of the anchor, or on its left when it would cover it
+  const right = r.right + 6, left = r.left - 6 - el.offsetWidth;
+  el.style.left = fit(right + el.offsetWidth + 8 > innerWidth && left >= 8 ? left : right, el.offsetWidth, innerWidth) + 'px';
   el.style.top = fit(r.top, el.offsetHeight, innerHeight) + 'px';
 }
 export const closePopups = () => { $('menu').hidden = $('form').hidden = $('tip').hidden = true; };
@@ -22,14 +24,23 @@ export function openMenu(anchor, items) {
 }
 
 /** Ask for a text. `save(text)` gets it trimmed; "Remove" sends an empty one. */
-export function askText(anchor, label, value, save) {
+export function askText(anchor, label, value, save) { ask(anchor, label, value, save, false); }
+/** Ask for one text after another until it is closed, or an empty one is entered. `add(text)` gets each one. */
+export function askTexts(anchor, label, add) { ask(anchor, label, '', add, true); }
+
+function ask(anchor, label, value, save, several) {
   closePopups();
-  const area = h('textarea', { value, 'aria-label': label }), end = (v) => { closePopups(); save(v.trim()); };
+  const area = h('textarea', { value, 'aria-label': label }), end = (v) => {
+    const text = v.trim();
+    if (!several || !text) closePopups();
+    if (!several || text) save(text);
+    if (several && text) { area.value = ''; area.focus(); }
+  };
   area.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); end(area.value); } };
   $('form').replaceChildren(h('label', label), area, h('div',
     value && h('button', { onclick: () => end('') }, t('remove')),
-    h('button', { onclick: closePopups }, t('cancel')),
-    h('button.main', { onclick: () => end(area.value) }, t('save'))));
+    h('button', { onclick: closePopups }, t(several ? 'close' : 'cancel')),
+    h('button.main', { onclick: () => end(area.value) }, t(several ? 'add' : 'save'))));
   placeAt($('form'), anchor);
   area.focus();
 }
