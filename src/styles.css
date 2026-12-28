@@ -59,6 +59,8 @@ footer { position: absolute; right: 14px; bottom: 14px; z-index: 4; display: fle
 .board:has(.ideas:focus-within) { z-index: 2; }
 .sliding .board { transition: left .35s, top .35s; }
 .board.finished { border-color: var(--done); }
+.board.locked { background: #3b2833; border-color: #f0767a99; }
+.head.related { border-radius: 12px 12px 0 0; box-shadow: inset 0 0 0 1px var(--link); }
 .head { position: relative; display: flex; align-items: center; gap: 8px; padding: 11px 12px 9px 15px; cursor: move; }
 .head h2 { flex: 1 1 auto; margin: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; max-width: 560px; }
 .head small { color: var(--dim); font-size: 13px; white-space: nowrap; }
@@ -139,7 +141,7 @@ footer { position: absolute; right: 14px; bottom: 14px; z-index: 4; display: fle
 .head .more { width: 22px; height: 22px; }
 .dot { position: absolute; right: -8px; top: 50%; z-index: 2; width: 16px; height: 16px; margin-top: -8px; background: var(--link); border: 3px solid var(--board); border-radius: 50%; cursor: crosshair; opacity: 0; }
 .sub .dot { right: -14px; width: 14px; height: 14px; margin-top: -7px; }
-.task:hover > .dot, .sub:hover > .dot { opacity: 1; }
+.task:hover > .dot, .sub:hover > .dot, .head:hover > .dot { opacity: 1; }
 .task:has(.sub:hover) > .dot { opacity: 0; }
 .mark { position: absolute; right: 0; top: 0; width: 18px; height: 18px; background: linear-gradient(45deg, transparent 65%, var(--mark) 66%); border-radius: 0 7px 0 0; }
 .head .mark { border-radius: 0 12px 0 0; }

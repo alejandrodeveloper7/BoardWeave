@@ -7,7 +7,7 @@
 // task    { id, text, doing, done, wait, note, subs }
 // sub     { id, text, done }
 // An idea is a task kept apart in its board: it does not count, block or show in "Now" until it moves to a column.
-// A link joins two items, and an item is a task or a subtask.
+// An item is a task or a subtask. A link joins any two of boards of tasks, tasks and subtasks. A board is done when all its tasks are.
 export const VERSION = 1;
 export const COLUMNS = ['done', 'todo', 'doing'];
 export const columnsOf = (board) => (board.kind === 'notes' ? ['notes'] : COLUMNS);
@@ -22,12 +22,16 @@ export const newStream = (name, more = {}) => ({ id: uid(), name, boards: [], li
 
 export const columnOf = (task) => (task.done ? 'done' : task.doing ? 'doing' : 'todo');
 export const idsOf = (task) => [task.id, ...task.subs.map((s) => s.id)];
-const isTask = (item) => !!item.subs;
+const isTask = (x) => !!x.subs;
+const isBoard = (x) => !!x.tasks;
+const allIdsOf = (board) => [board.id, ...board.tasks.flatMap(idsOf)];
 
 /** Read-only questions about a stream. Build a new one after every change: it indexes the stream once. */
 export function graph(stream) {
   const items = new Map(); // id → { item, task, board }
+  const boards = new Map(); // the ones that can have links
   for (const board of stream.boards) {
+    if (board.kind !== 'notes') boards.set(board.id, board);
     for (const task of board.tasks) {
       items.set(task.id, { item: task, task, board });
       for (const sub of task.subs) items.set(sub.id, { item: sub, task, board });
@@ -40,33 +44,39 @@ export function graph(stream) {
   }
   const item = (id) => items.get(id)?.item;
   const taskOf = (id) => items.get(id)?.task;
-  const boardOf = (id) => items.get(id)?.board;
+  /** Board of an item, or the board itself. */
+  const boardOf = (id) => items.get(id)?.board ?? boards.get(id);
+  /** Board, task or subtask. */
+  const any = (id) => boards.get(id) ?? item(id);
+  const name = (id) => any(id)?.title ?? any(id)?.text;
+  const done = (x) => (isBoard(x) ? x.tasks.length > 0 && x.tasks.every((t) => t.done) : x.done);
 
-  /** Links that still hold an item back. */
-  const blockers = (x) => (into.get(x.id) ?? []).filter(([from]) => !item(from).done);
+  /** Links that still hold back a board or an item, without those of the board it is in. */
+  const blockers = (x) => (into.get(x.id) ?? []).filter(([from]) => !done(any(from)));
   /** A task is also stuck when every subtask left in it is blocked. */
   const stuck = (task) => {
     const open = task.subs.filter((s) => !s.done);
     return open.length > 0 && open.every((s) => blockers(s).length > 0);
   };
   // Two reasons not to start: something of yours comes first (locked), or someone else has to act (waiting).
-  const locked = (x) => !x.done && (blockers(x).length > 0 || (isTask(x) && stuck(x)));
+  const locked = (x) => !done(x) && (blockers(x).length > 0 || (isTask(x) && stuck(x)));
   const waiting = (x) => !x.done && !!x.wait;
-  const blocked = (x) => locked(x) || waiting(x);
-  /** Every link that holds back an item or, in a task, its open subtasks. */
+  /** Also when its whole board is locked. */
+  const blocked = (x) => locked(x) || waiting(x) || (!isBoard(x) && !x.done && locked(boardOf(x.id)));
+  /** Every link that holds back a board or an item or, in a task, its open subtasks. */
   const holding = (x) => [...blockers(x), ...(x.subs ?? []).filter((s) => !s.done).flatMap(blockers)];
 
-  // Order of things. A task has a start (its subtasks come after it) and an end (it comes after them).
-  const startOf = (id) => (isTask(item(id)) ? 'start:' + id : id);
-  const endOf = (id) => (isTask(item(id)) ? 'end:' + id : id);
+  // Order of things. A board and a task have a start (what is inside comes after it) and an end (it comes after what is inside).
+  const isSub = (id) => !isBoard(any(id)) && !isTask(any(id));
+  const startOf = (id) => (isSub(id) ? id : 'start:' + id);
+  const endOf = (id) => (isSub(id) ? id : 'end:' + id);
   const after = (node) => {
     if (node.startsWith('start:')) {
-      const task = item(node.slice(6));
-      return ['end:' + task.id, ...task.subs.map((s) => s.id)];
+      const x = any(node.slice(6));
+      return ['end:' + x.id, ...(isBoard(x) ? x.tasks.map((t) => 'start:' + t.id) : x.subs.map((s) => s.id))];
     }
-    const id = node.replace('end:', '');
-    const next = (out.get(id) ?? []).map(([, to]) => startOf(to));
-    if (node === id) next.push('end:' + taskOf(id).id);
+    const id = node.replace('end:', ''), next = (out.get(id) ?? []).map(([, to]) => startOf(to));
+    if (!boards.has(id)) next.push('end:' + (node === id ? taskOf(id) : boardOf(id)).id);
     return next;
   };
   const reach = (...nodes) => {
@@ -82,21 +92,23 @@ export function graph(stream) {
       && (x === t ? seen.has('start:' + x.id) : seen.has(x.id) && !seen.has('start:' + t.id))).map((e) => e.item);
   };
 
+  const around = (id) => [taskOf(id)?.id, boardOf(id).id];
   /** Why "to" cannot wait for "from": 'same', 'own', 'linked', 'loop', or null when it can. */
   const refusal = (from, to) => {
     if (from === to) return 'same';
-    if (taskOf(from) === taskOf(to) && (isTask(item(from)) || isTask(item(to)))) return 'own';
+    if (around(from).includes(to) || around(to).includes(from)) return 'own';
     if ((out.get(from) ?? []).some((l) => l[1] === to)) return 'linked';
     return reach(startOf(to)).has(endOf(from)) ? 'loop' : null;
   };
 
-  /** Links of a task and its subtasks, from either end, done or not. */
-  const linksOf = (task) => {
-    const ids = new Set(idsOf(task));
+  /** Links of a board, or of a task and its subtasks, from either end, done or not. */
+  const linksOf = (x) => {
+    const ids = new Set(isBoard(x) ? [x.id] : idsOf(x));
     return stream.links.filter(([a, b]) => ids.has(a) || ids.has(b));
   };
-  /** Links to draw for an item: a subtask with links shows its own, anything else those of the whole task. */
+  /** Links to draw for a board or an item: a subtask with links shows its own, anything else those of the whole task. */
   const linksToShow = (id) => {
+    if (boards.has(id)) return linksOf(boards.get(id));
     if (!items.has(id)) return [];
     const own = isTask(item(id)) ? [] : stream.links.filter((l) => l.includes(id));
     return own.length ? own : linksOf(taskOf(id));
@@ -114,15 +126,16 @@ export function graph(stream) {
     };
   };
   const readyCount = () => stream.boards.reduce((n, b) => n + b.tasks.filter((t) => !t.done && !blocked(t)).length, 0);
-  const blockedIds = () => new Set([...items.values()].filter((e) => blocked(e.item)).map((e) => e.item.id));
+  const blockedIds = () => new Set([...boards.values(), ...[...items.values()].map((e) => e.item)].filter((x) => locked(x) || waiting(x)).map((x) => x.id));
 
-  return { item, taskOf, boardOf, blockers, locked, waiting, blocked, holding, unlocks, refusal, linksOf, linksToShow, now, readyCount, blockedIds };
+  return { item, any, name, done, taskOf, boardOf, blockers, locked, waiting, blocked, holding, unlocks, refusal, linksOf, linksToShow, now, readyCount, blockedIds };
 }
 
-/** Items that were blocked before and are free now, except those of the task that was just changed. */
+/** [{ id, text }] of what was blocked before and is free now, except what belongs to the task that was just changed. */
 export function freed(before, stream, changed) {
   const g = graph(stream);
-  return [...before].filter((id) => g.item(id) && !g.item(id).done && !g.blocked(g.item(id)) && g.taskOf(id) !== changed).map(g.item);
+  return [...before].filter((id) => g.any(id) && !g.done(g.any(id)) && !g.blocked(g.any(id)) && !(changed && g.taskOf(id) === changed))
+    .map((id) => ({ id, text: g.name(id) }));
 }
 
 // Changes. They edit the stream in place; the caller keeps the copy for undo.
@@ -134,10 +147,19 @@ export function setDone(task, done) {
   for (const s of task.subs) s.done = true;
 }
 
-/** Move a task or an idea to a column of a board, or to its 'ideas', before another one or at the end. */
+/** Add links one by one, leaving out the ones that cannot be. */
+function addSound(stream, links) {
+  for (const l of links) {
+    const g = graph(stream);
+    if (Array.isArray(l) && g.any(l[0]) && g.any(l[1]) && !g.refusal(l[0], l[1])) stream.links.push([l[0], l[1]]);
+  }
+}
+
+/** Move a task or an idea to a column of a board, or to its 'ideas', before another one or at the end.
+ *  In another board some of its links may make no sense: they are removed, and it returns how many. */
 export function moveTask(stream, id, boardId, column, beforeId) {
   const board = stream.boards.find((b) => b.id === boardId), to = column === 'ideas' ? board.ideas : board.tasks;
-  const from = stream.boards.flatMap((b) => [b.tasks, b.ideas]).find((l) => l.some((t) => t.id === id));
+  const from = stream.boards.flatMap((b) => [b.tasks, b.ideas]).find((l) => l.some((t) => t.id === id)), other = from !== board.tasks;
   const [task] = from.splice(from.findIndex((t) => t.id === id), 1);
   const at = to.findIndex((t) => t.id === beforeId);
   to.splice(at < 0 ? to.length : at, 0, task);
@@ -147,6 +169,29 @@ export function moveTask(stream, id, boardId, column, beforeId) {
   }
   if (task.done !== (column === 'done')) setDone(task, column === 'done');
   task.doing = column === 'doing';
+  const own = new Set(idsOf(task)), links = stream.links, mine = links.filter(([a, b]) => own.has(a) || own.has(b));
+  if (!other || !mine.length) return 0;
+  stream.links = links.filter((l) => !mine.includes(l));
+  addSound(stream, mine);
+  return links.length - stream.links.length;
+}
+
+/** Move a board to another stream, after the boards there. Its links with other boards stay behind: returns how many were removed. */
+export function moveBoard(from, board, to) {
+  const ids = new Set(allIdsOf(board)), touching = from.links.filter((l) => ids.has(l[0]) || ids.has(l[1]));
+  const inside = touching.filter((l) => ids.has(l[0]) && ids.has(l[1]));
+  removeBoard(from, board);
+  // On the right and below all of them, so if there is no room it is this one that moves
+  board.x = Math.max(...to.boards.map((b) => b.x), to.boards.length ? -Infinity : 0);
+  board.y = Math.max(...to.boards.map((b) => b.y), to.boards.length ? -Infinity : 0);
+  to.boards.push(board);
+  to.links.push(...inside);
+  return touching.length - inside.length;
+}
+/** Notes have no links. */
+export function setKind(stream, board, kind) {
+  dropLinks(stream, [board.id]);
+  board.kind = kind;
 }
 
 export const addLink = (stream, from, to) => { stream.links.push([from, to]); };
@@ -161,7 +206,7 @@ export function removeTask(stream, task) {
   for (const b of stream.boards) for (const k of ['tasks', 'ideas']) b[k] = b[k].filter((t) => t !== task);
 }
 export function removeBoard(stream, board) {
-  dropLinks(stream, board.tasks.flatMap(idsOf));
+  dropLinks(stream, allIdsOf(board));
   stream.boards = stream.boards.filter((b) => b !== board);
 }
 
@@ -192,10 +237,7 @@ export function normalize(raw) {
       links: [],
     };
     // One by one, so a file edited by hand cannot bring a loop
-    for (const l of Array.isArray(s.links) ? s.links : []) {
-      const g = graph(stream);
-      if (Array.isArray(l) && g.item(l[0]) && g.item(l[1]) && !g.refusal(l[0], l[1])) stream.links.push([l[0], l[1]]);
-    }
+    addSound(stream, Array.isArray(s.links) ? s.links : []);
     return stream;
   });
   if (!streams.length) return null;
@@ -207,6 +249,6 @@ export function copyStream(stream) {
   const ids = new Map();
   const fresh = (id) => { ids.set(id, uid()); return ids.get(id); };
   const tasks = (list) => list.map((t) => ({ ...t, id: fresh(t.id), subs: t.subs.map((s) => ({ ...s, id: fresh(s.id) })) }));
-  const boards = stream.boards.map((b) => ({ ...b, id: uid(), widths: { ...b.widths }, names: { ...b.names }, tasks: tasks(b.tasks), ideas: tasks(b.ideas) }));
+  const boards = stream.boards.map((b) => ({ ...b, id: fresh(b.id), widths: { ...b.widths }, names: { ...b.names }, tasks: tasks(b.tasks), ideas: tasks(b.ideas) }));
   return { id: uid(), name: stream.name, boards, links: stream.links.map(([a, b]) => [ids.get(a), ids.get(b)]) };
 }

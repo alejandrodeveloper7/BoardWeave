@@ -1,10 +1,14 @@
 # Progress
 
-_Version: 0.2.2_
+_Version: 0.3.0_
 
 ## State
 The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.3.0)
+- Links between any two of boards, tasks and subtasks.
+- Boards move to another workstream, or to a new one, from their menu.
 
 ## Done (v0.2.2)
 - The help is a list behind a "?" in the corner, shown on hover.
@@ -25,7 +29,7 @@ Not checked yet in the native window: file dialogs, closing with unsaved changes
 - English and Spanish. Two example workstreams on the first run.
 
 ## Next steps
-- Try 0.2.2 on Windows and fix what shows up.
+- Try 0.3.0 on Windows and fix what shows up.
 - Features to be defined from daily use as a replacement for a spreadsheet of workstreams.
 
 ## Ideas, not decided

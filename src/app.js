@@ -53,7 +53,7 @@ const app = {
     app.edit(boardElement(board.id).querySelector('h2'), board, 'title');
   },
   useFor(board, kind) {
-    change(() => { board.kind = kind; });
+    change(() => model.setKind(app.stream, board, kind));
     if (kind === 'notes') $('notes-' + board.id).focus();
   },
   renameColumn(node, board, column) {
@@ -92,9 +92,14 @@ const app = {
   moveTask(id, boardId, column, beforeId) {
     const task = app.graph.item(id);
     if (!task || column === 'ideas') return freeing({ id }, () => model.moveTask(app.stream, id, boardId, column, beforeId));
-    const first = task.wait || app.graph.item(app.graph.holding({ ...task, done: false })[0]?.[0])?.text;
-    if (column === 'doing' && !task.doing && first && app.graph.blocked({ ...task, done: false })) return toast(t('stillBlocked', first));
-    freeing(task, () => model.moveTask(app.stream, id, boardId, column, beforeId));
+    if (column === 'doing' && !task.doing) {
+      const g = app.graph, to = app.board(boardId), open = { ...task, done: false };
+      const holds = [...(g.locked(open) ? g.holding(open) : []), ...(g.locked(to) ? g.blockers(to) : [])];
+      if (task.wait || holds.length) return toast(t('stillBlocked', task.wait || g.name(holds[0][0])));
+    }
+    let lost = 0;
+    freeing(task, () => { lost = model.moveTask(app.stream, id, boardId, column, beforeId); });
+    if (lost) toast(t('linksLost', lost));
   },
   link(from, to) {
     const why = app.graph.refusal(from, to);
@@ -109,15 +114,14 @@ const app = {
   lockMenu(item, anchor) {
     openMenu(anchor, [
       item.wait && [t('stopWaiting', item.wait), () => app.stopWaiting(item)],
-      ...app.graph.holding(item).map((l) => [t('unlink', app.graph.item(l[0]).text), () => unlink(l)]),
+      ...app.graph.holding(item).map((l) => [t('unlink', app.graph.name(l[0])), () => unlink(l)]),
     ]);
   },
   taskMenu(task, anchor) {
-    const links = app.graph.linksOf(task), name = (id) => app.graph.item(id).text;
     openMenu(anchor, [
       [t('addSub'), () => app.addSubs(task)],
       [t(task.note ? 'editComment' : 'addComment'), (a) => app.comment(task, a)],
-      links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${name(l[0])} → ${name(l[1])}`, () => unlink(l)]))],
+      linksItem(task),
       !task.done && [t('waitFor'), (a) => askText(a, t('waitQuestion'), task.wait, (v) => change(() => { task.wait = v; }))],
       [t('toIdea'), () => app.moveTask(task.id, app.graph.boardOf(task.id).id, 'ideas')],
       [t('deleteTask'), () => { change(() => model.removeTask(app.stream, task)); toast(t('taskDeleted')); }],
@@ -139,6 +143,11 @@ const app = {
       notes && !board.text && [t('useTasks'), () => app.useFor(board, 'tasks')],
       !notes && Object.keys(board.widths).length > 0 && [t('fitColumns'), () => change(() => { board.widths = {}; })],
       [t(board.note ? 'editComment' : 'addComment'), (a) => app.comment(board, a)],
+      !notes && linksItem(board),
+      [t('moveTo'), (a) => openMenu(a, [
+        ...S.streams.filter((s) => s !== app.stream).map((s) => [s.name, () => moveBoard(board, s)]),
+        [t('toNewStream'), () => askText(a, t('newStream'), '', (v) => { if (v) moveBoard(board, model.newStream(v)); })],
+      ])],
       [t('deleteBoard'), () => { change(() => model.removeBoard(app.stream, board)); toast(t('boardDeleted')); }],
     ]);
   },
@@ -160,6 +169,20 @@ function freeing(item, edit) {
   if (!free.length) return;
   canvas.flash(free.map((x) => x.id));
   toast(t('unblocked', free.map((x) => x.text).join(', ')));
+}
+/** Menu entry with the links of a board or a task. */
+function linksItem(x) {
+  const g = app.graph, links = g.linksOf(x);
+  return links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${g.name(l[0])} → ${g.name(l[1])}`, () => unlink(l)]))];
+}
+/** To another workstream, or to a new one. The view stays where it is, to go on moving boards. */
+function moveBoard(board, to) {
+  let lost;
+  change(() => {
+    if (!S.streams.includes(to)) S.streams.push(to);
+    lost = model.moveBoard(app.stream, board, to);
+  });
+  toast([t('boardMoved', to.name), lost > 0 && t('linksLost', lost)].filter(Boolean).join(' '));
 }
 const unlink = (link) => change(() => model.removeLink(app.stream, link));
 
