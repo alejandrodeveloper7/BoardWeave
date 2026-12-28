@@ -1,10 +1,13 @@
 # Progress
 
-_Version: 0.2.0_
+_Version: 0.2.1_
 
 ## State
 The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.2.1)
+- Right click on a task adds subtasks, and the box stays open to add several.
 
 ## Done (v0.2.0)
 - Ideas folded on the left edge of each board; to a column and back by dragging or from the menu.
@@ -19,7 +22,7 @@ Not checked yet in the native window: file dialogs, closing with unsaved changes
 - English and Spanish. Two example workstreams on the first run.
 
 ## Next steps
-- Try 0.2.0 on Windows and fix what shows up.
+- Try 0.2.1 on Windows and fix what shows up.
 - Features to be defined from daily use as a replacement for a spreadsheet of workstreams.
 
 ## Ideas, not decided

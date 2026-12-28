@@ -8,7 +8,7 @@ const TEXTS = {
     undo: 'Undo', undoTip: 'Undo (Ctrl+Z). Redo with Ctrl+Y', language: 'Language', more: 'More options',
     saveCopy: 'Save a copy…', addCopy: 'Add workstreams from a copy…', addExamples: 'Add the examples',
     showHelp: 'Show help', hideHelp: 'Hide help',
-    help: 'Double-click the background to create a board, and any text to edit it. Hover over a task to see its lines. Drag the lilac dot of a task or subtask onto whatever has to wait for it. The arrow on the left of a board keeps its ideas.',
+    help: 'Double-click the background to create a board, and any text to edit it. Right-click a task to add subtasks. Hover over a task to see its lines. Drag the lilac dot of a task or subtask onto whatever has to wait for it. The arrow on the left of a board keeps its ideas.',
     empty: 'Double-click anywhere to create a board',
     zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Show all',
 
@@ -22,7 +22,7 @@ const TEXTS = {
     dotTip: 'Drag onto whatever has to wait for this',
     markDone: (x) => `Mark as done: ${x}`, markOpen: (x) => `Mark as not done: ${x}`, editText: 'Edit text',
     comment: 'Comment', addComment: 'Add comment', editComment: 'Edit comment',
-    save: 'Save', cancel: 'Cancel', remove: 'Remove',
+    save: 'Save', cancel: 'Cancel', remove: 'Remove', add: 'Add', close: 'Close',
 
     ideas: 'Ideas', showIdeas: 'Ideas for this board', hideIdeas: 'Hide the ideas', ideasOf: (b, n) => `Ideas of ${b}: ${n}`,
     addIdea: 'Add an idea', addIdeaTo: (b) => `Add an idea to ${b}`, ideaActions: 'Idea actions', deleteIdea: 'Delete idea',
@@ -54,7 +54,7 @@ const TEXTS = {
     undo: 'Deshacer', undoTip: 'Deshacer (Ctrl+Z). Rehacer con Ctrl+Y', language: 'Idioma', more: 'Más opciones',
     saveCopy: 'Guardar una copia…', addCopy: 'Añadir frentes de una copia…', addExamples: 'Añadir los ejemplos',
     showHelp: 'Mostrar la ayuda', hideHelp: 'Ocultar la ayuda',
-    help: 'Doble clic en el fondo para crear un tablón, y en cualquier texto para editarlo. Pasa el ratón por una tarea para ver sus líneas. Arrastra el punto lila de una tarea o subtarea hasta lo que tiene que esperarla. La flecha a la izquierda de un tablón guarda sus ideas.',
+    help: 'Doble clic en el fondo para crear un tablón, y en cualquier texto para editarlo. Clic derecho en una tarea para añadirle subtareas. Pasa el ratón por una tarea para ver sus líneas. Arrastra el punto lila de una tarea o subtarea hasta lo que tiene que esperarla. La flecha a la izquierda de un tablón guarda sus ideas.',
     empty: 'Doble clic en cualquier sitio para crear un tablón',
     zoomIn: 'Acercar', zoomOut: 'Alejar', fit: 'Ver todo',
 
@@ -68,7 +68,7 @@ const TEXTS = {
     dotTip: 'Arrastra hasta lo que tiene que esperar a esto',
     markDone: (x) => `Marcar como hecha: ${x}`, markOpen: (x) => `Marcar como no hecha: ${x}`, editText: 'Editar texto',
     comment: 'Comentario', addComment: 'Añadir comentario', editComment: 'Editar comentario',
-    save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar',
+    save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar', add: 'Añadir', close: 'Cerrar',
 
     ideas: 'Ideas', showIdeas: 'Ideas para este tablón', hideIdeas: 'Ocultar las ideas', ideasOf: (b, n) => `Ideas de ${b}: ${n}`,
     addIdea: 'Añadir idea', addIdeaTo: (b) => `Añadir idea a ${b}`, ideaActions: 'Acciones de la idea', deleteIdea: 'Borrar idea',

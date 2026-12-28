@@ -106,7 +106,7 @@ const all = [
     assert.equal(await p.board('Sound').locator('.task').count(), 2);
     await p.item('Steps').hover();
     await p.menu(p.item('Steps').locator('.more'), 'Add subtask');
-    await p.locator('#form textarea').fill('Grass'); await p.keyboard.press('Enter');
+    await p.locator('#form textarea').fill('Grass'); await p.keyboard.press('Enter'); await p.keyboard.press('Escape');
     await p.item('Music').locator('.text').dblclick(); await p.keyboard.type('Theme'); await p.keyboard.press('Enter');
     const saved = await p.saved(), s = saved.streams.at(-1);
     assert.deepEqual([s.name, s.boards[0].title, s.boards[0].tasks.map((t) => t.text), s.boards[0].tasks[0].subs[0].text], ['New', 'Sound', ['Steps', 'Theme'], 'Grass']);
@@ -115,6 +115,23 @@ const all = [
     assert.equal(await p.locator('#streams [aria-pressed]').count(), 2);
     await p.keyboard.press('Control+z');
     assert.equal(await p.board('Sound').count(), 1);
+  }],
+  ['subtasks one after another, with a right click', {}, async (p) => {
+    const menu = p.item('Main menu'), subs = menu.locator('.sub .text');
+    await menu.locator('.text').first().click({ button: 'right' });
+    for (const x of ['Buttons', 'Music']) { await p.keyboard.type(x); await p.keyboard.press('Enter'); }
+    await p.keyboard.type('Credits'); await p.locator('#form .main').click();
+    assert.deepEqual(await subs.allTextContents(), ['Buttons', 'Music', 'Credits']);
+    const box = await p.locator('#form').boundingBox(), card = await menu.boundingBox();
+    assert.ok(box.x + box.width <= card.x || card.x + card.width <= box.x, 'the box does not cover the task');
+    if (shots) await p.screenshot({ path: shots + '/subtasks.png' });
+    await p.keyboard.press('Enter');
+    assert.ok(await p.locator('#form').isHidden(), 'an empty one closes the box');
+    await subs.first().click({ button: 'right' }); await p.keyboard.type('Logo'); await p.keyboard.press('Enter');
+    await p.locator('#form').getByText('Close').click();
+    assert.equal(await subs.count(), 4, 'a subtask stands for its task');
+    await p.keyboard.press('Control+z');
+    assert.equal(await subs.count(), 3);
   }],
   ['editing does not swallow the next click, nor create boards', {}, async (p) => {
     await p.board('Demo').locator('h2').dblclick(); await p.keyboard.type('Beta');

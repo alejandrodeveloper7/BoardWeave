@@ -48,7 +48,7 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 | Module | Exports |
 |---|---|
 | `src/ui/dom.js` | `$`, `h(spec, props, …)`, `svg`, `icon(name)`, `toast(msg, err)`, `editInPlace(node, value, label, done)`, `afterPress(fn)` |
-| `src/ui/popups.js` | `openMenu(anchor, items)`, `askText(anchor, label, value, save)`, `showTip(anchor, text)`, `closePopups` |
+| `src/ui/popups.js` | `openMenu(anchor, items)`, `askText(anchor, label, value, save)`, `askTexts(anchor, label, add)` (one after another), `showTip(anchor, text)`, `closePopups` |
 | `src/ui/lines.js` | `boxOf`, `curve`, `connect` |
 | `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks`, `columnName(board, column)` |
 | `src/ui/now.js` | `drawNow` |

@@ -7,7 +7,7 @@ import { createStore, deserialize, localDay, serialize } from './store.js';
 import { files, onClose, openCopy, saveCopy } from './io.js';
 import { LANGS, getLang, setLang, systemLang, t } from './i18n.js';
 import { $, afterPress, editInPlace, h, toast } from './ui/dom.js';
-import { askText, closePopups, openMenu } from './ui/popups.js';
+import { askText, askTexts, closePopups, openMenu } from './ui/popups.js';
 import { columnName, drawBoard } from './ui/boards.js';
 import { drawNow } from './ui/now.js';
 import { boardElement, createCanvas } from './ui/canvas.js';
@@ -103,6 +103,7 @@ const app = {
   },
   comment(item, anchor) { askText(anchor, t('comment'), item.note, (v) => change(() => { item.note = v; })); },
   fitColumn(board, column) { change(() => { delete board.widths[column]; }); },
+  addSubs(task) { askTexts(boardElement(task.id), t('newSub'), (text) => change(() => task.subs.push(model.newSub(text)))); },
   deleteSub(task, sub) { change(() => model.removeSub(app.stream, task, sub.id)); },
 
   lockMenu(item, anchor) {
@@ -114,7 +115,7 @@ const app = {
   taskMenu(task, anchor) {
     const links = app.graph.linksOf(task), name = (id) => app.graph.item(id).text;
     openMenu(anchor, [
-      [t('addSub'), (a) => askText(a, t('newSub'), '', (v) => { if (v) change(() => task.subs.push(model.newSub(v))); })],
+      [t('addSub'), () => app.addSubs(task)],
       [t(task.note ? 'editComment' : 'addComment'), (a) => app.comment(task, a)],
       links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${name(l[0])} → ${name(l[1])}`, () => unlink(l)]))],
       !task.done && [t('waitFor'), (a) => askText(a, t('waitQuestion'), task.wait, (v) => change(() => { task.wait = v; }))],

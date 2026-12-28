@@ -135,6 +135,10 @@ export function createCanvas(app) {
   window.addEventListener('pointerup', finish);
   window.addEventListener('pointercancel', () => finish(null));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') finish(null); });
+  canvas.addEventListener('contextmenu', (e) => {
+    const n = e.target.closest('.task:not(.done)');
+    if (n && !drag && !e.target.closest('input')) app.addSubs(app.graph.item(n.dataset.id));
+  });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); closePopups(); zoom(Math.exp(-e.deltaY * 0.0012), ...local(e)); }, { passive: false });
   canvas.addEventListener('dblclick', (e) => { if (e.target === canvas) app.addBoard(toWorld(local(e))); });
 
