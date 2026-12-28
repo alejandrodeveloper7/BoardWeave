@@ -116,6 +116,23 @@ const all = [
     await p.keyboard.press('Control+z');
     assert.equal(await p.board('Sound').count(), 1);
   }],
+  ['help on hover, in the language in use', {}, async (p) => {
+    const list = p.locator('#helpList');
+    assert.ok(await list.isHidden());
+    await p.locator('#help button').hover();
+    assert.ok(await list.isVisible());
+    assert.equal(await list.locator('dt').count(), await list.locator('dd').count());
+    assert.ok((await list.boundingBox()).y > 60, 'it fits under the top bar');
+    if (shots) { await p.waitForTimeout(200); await p.screenshot({ path: shots + '/help.png' }); }
+    const [x, y] = await p.middle(p.locator('#help button'));
+    await p.mouse.move(x, y - 60, { steps: 12 });
+    assert.ok(await list.isVisible(), 'the mouse can go up to the list');
+    await p.mouse.move(700, 5);
+    assert.ok(await list.isHidden());
+    await p.locator('#langs').getByText('ES').click();
+    await p.locator('#help button').hover();
+    assert.equal(await list.locator('h3').textContent(), 'Cómo funciona');
+  }],
   ['subtasks one after another, with a right click', {}, async (p) => {
     const menu = p.item('Main menu'), subs = menu.locator('.sub .text');
     await menu.locator('.text').first().click({ button: 'right' });

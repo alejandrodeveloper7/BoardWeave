@@ -13,7 +13,7 @@ import { drawNow } from './ui/now.js';
 import { boardElement, createCanvas } from './ui/canvas.js';
 
 let S = null;                       // data: { version, cur, streams }
-let settings = { help: true };      // { lang, help }
+let settings = {};                  // { lang }
 let showNow = false;
 let unread = null;                  // why the data file could not be read
 let typing = null;                  // how the data was before writing in a board of notes
@@ -214,7 +214,7 @@ function render() {
   $('now').textContent = showNow ? t('backToBoards') : t('now', ready);
   $('now').setAttribute('aria-pressed', showNow);
   $('undo').disabled = !history.canUndo;
-  $('help').hidden = !settings.help;
+  $('helpList').replaceChildren(h('h3', { id: 'helpTitle' }, t('helpTitle')), h('dl', t('help').map(([how, what]) => [h('dt', how), h('dd', what)])));
   $('empty').hidden = app.stream.boards.length > 0;
   $('list').hidden = !showNow;
   if (showNow) $('list').replaceChildren(drawNow(app));
@@ -261,7 +261,6 @@ const moreMenu = (e) => openMenu(e.currentTarget, [
   [t('saveCopy'), exportCopy],
   [t('addCopy'), importCopy],
   [t('addExamples'), () => addStreams(exampleStreams(getLang()))],
-  [t(settings.help ? 'hideHelp' : 'showHelp'), () => { settings.help = !settings.help; save(); render(); }],
 ]);
 
 function step(kind) {

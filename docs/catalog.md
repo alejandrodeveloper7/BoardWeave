@@ -59,6 +59,7 @@ Patterns:
 - A new kind of drag = one entry in `kinds` of `canvas.js` (`start`, `move`, `drop`, `end`, `edits`).
 - A place where tasks can be dropped = an element with `data-board` and `data-column` that matches `COLUMN` in `canvas.js`.
 - An input to add things one after another: `adder` in `boards.js`. Its text survives `render()` through its id and the class `add`.
+- Help: the rows of `help` in `i18n.js`, `[gesture, result]`. A new gesture adds its row.
 - Fixed texts of `index.html`: `data-t="key"`, and `data-title="key"` for tooltips.
 - Colors by meaning: `--done`, `--doing`, `--block`, `--wait`, `--link`, `--mark`, `--notes*`.
 

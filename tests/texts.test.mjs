@@ -2,11 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHistory } from '../src/history.js';
-import { keysOf, kindOf, setLang, systemLang, t } from '../src/i18n.js';
+import { LANGS, keysOf, kindOf, setLang, systemLang, t } from '../src/i18n.js';
 
 test('both languages have the same texts, of the same kind', () => {
   assert.deepEqual(keysOf('es'), keysOf('en'));
   for (const k of keysOf('en')) assert.equal(kindOf('es', k), kindOf('en', k), k);
+  const rows = LANGS.map((l) => { setLang(l); return t('help').map((r) => r.length); });
+  assert.deepEqual(rows[1], rows[0]);
 });
 
 test('every text asked for exists, and none is left over', () => {
