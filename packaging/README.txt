@@ -17,8 +17,8 @@ How to use
 - Double-click the background to create a board, and any text to edit it.
 - Drag tasks between Done, To do and In progress, or to another board.
 - Right-click a task to add subtasks, one after another.
-- Hover over a task and drag its lilac dot onto whatever has to wait for it. Subtasks have their own dot.
-- Click a padlock to see or remove what blocks a task.
+- Hover over a task, a subtask or the title of a board, and drag its lilac dot onto whatever has to wait for it.
+- Click a padlock to see or remove what blocks something.
 - The arrow on the left of a board unfolds its ideas. Drag one to a column to make it a task.
 - For a board of notes, create a board and click "Use for notes" while it is empty.
 - Double-click the name of a column to change it in that board.

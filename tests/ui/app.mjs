@@ -54,6 +54,12 @@ export async function app(files = {}, { width = 1400, height = 800, scale = 1, l
       await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0] + 8, from[1] + 8); await page.mouse.move(...to, { steps: 5 });
       if (drop) await page.mouse.up();
     },
+    /** From the dot of a board, by its title, onto an item or a point. */
+    async linkBoard(title, to) {
+      const head = page.board(title).locator('.head');
+      await head.locator('h2').hover();
+      await page.drag(await page.middle(head.locator('.dot')), Array.isArray(to) ? to : await page.middle(to));
+    },
     async link(a, b) {
       await a.locator('.text').first().hover();
       await page.drag(await page.middle(a.locator('> .dot')), await page.middle(b.locator('.text').first()));

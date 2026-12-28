@@ -71,6 +71,51 @@ const all = [
     await p.menu(p.item('Write the description').locator('> .more'), 'Remove links…', 'Write the description → Cave');
     assert.ok(!await p.is(p.item('Cave'), 'locked'));
   }],
+  ['boards block and are blocked', {}, async (p) => {
+    const art = p.board('Art'), demo = p.board('Demo');
+    await p.linkBoard('Level 1', p.item('Final logo').locator('.text'));
+    assert.ok(await p.is(p.item('Final logo'), 'locked'));
+    await p.link(p.item('Final logo'), p.item('Main menu'));
+    await p.linkBoard('Art', demo.locator('h2'));
+    assert.ok(await p.is(demo, 'locked'));
+    await demo.locator('h2').hover();
+    assert.equal(await lines(p), 1);
+    if (shots) await p.screenshot({ path: shots + '/boards.png' });
+    await p.linkBoard('Demo', art.locator('h2'));
+    assert.match(await p.toast(), /loop/);
+    await p.drag(await p.middle(p.item('Send it to players').locator('.text')), await p.middle(demo.locator('.column.doing h3')));
+    assert.match(await p.toast(), /^Still blocked/);
+    await p.menu(demo.locator('.head .badge'), 'Stop waiting for: Art');
+    assert.ok(!await p.is(demo, 'locked'));
+    await p.menu(p.board('Level 1').locator('.head .more'), 'Remove links…', 'Level 1 → Final logo');
+    assert.ok(!await p.is(p.item('Final logo'), 'locked'));
+  }],
+  ['a finished board unblocks another one', {}, async (p) => {
+    await p.locator('#streams').getByText('Home').click();
+    await p.linkBoard('Garden shelter', p.board('Bathroom').locator('.column.done')); // anywhere on the board
+    assert.ok(await p.is(p.board('Bathroom'), 'locked'));
+    await p.item('Buy wood').locator('.check').click();
+    assert.ok(await p.is(p.board('Bathroom'), 'locked'));
+    await p.item('Build the frame').locator('> .row .check').click();
+    assert.ok(!await p.is(p.board('Bathroom'), 'locked') && await p.is(p.board('Bathroom'), 'freed'));
+    assert.match(await p.toast(), /Unblocked: .*Bathroom/);
+  }],
+  ['move a board to another workstream', {}, async (p) => {
+    await p.menu(p.board('Art').locator('.head .more'), 'Move to another workstream…', 'Home');
+    assert.match(await p.toast(), /^Board moved to Home\. 3 links/);
+    assert.equal(await p.locator('.board').count(), 4);
+    await p.locator('#streams').getByText('Home').click();
+    assert.equal(await p.board('Art').count(), 1);
+    assert.equal(await overlaps(p), false);
+    await p.menu(p.board('Art').locator('.head .more'), 'Move to another workstream…', 'New workstream…');
+    await p.locator('#form textarea').fill('Drawing'); await p.keyboard.press('Enter');
+    assert.equal(await p.board('Art').count(), 0);
+    await p.locator('#streams').getByText('Drawing').click();
+    assert.equal(await p.board('Art').locator('.task').count(), 3);
+    await p.keyboard.press('Control+z');
+    assert.equal(await p.locator('#streams [aria-pressed]').count(), 2);
+    assert.equal(await p.board('Art').count(), 1);
+  }],
   ['waiting for someone has its own look', {}, async (p) => {
     const menu = p.item('Main menu');
     await menu.hover();

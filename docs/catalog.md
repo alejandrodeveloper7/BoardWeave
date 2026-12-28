@@ -27,9 +27,9 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 |---|---|
 | `newStream`, `newBoard`, `newTask`, `newSub`, `uid` | Create |
 | `COLUMNS`, `columnsOf(board)`, `columnOf(task)`, `idsOf(task)` | `done`, `todo`, `doing`; ids of a task and its subtasks. `columnsOf` is `['notes']` in a board of notes |
-| `graph(stream)` | `item`, `taskOf`, `boardOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
+| `graph(stream)` | `item`, `any`, `name`, `done`, `taskOf`, `boardOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
 | `freed(before, stream, changed)` | What a change unblocked |
-| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard` | Edits in place. `moveTask` also moves to and from `ideas` |
+| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard`, `moveBoard`, `setKind` | Edits in place. `moveTask` also moves to and from `ideas`. `moveTask` and `moveBoard` return how many links were lost |
 | `normalize(raw)`, `copyStream(stream)`, `VERSION` | Files |
 
 ## Layout (`src/layout.js`) – pure
@@ -66,5 +66,5 @@ Patterns:
 ## Scripts and tests
 - `scripts/dev-server.mjs` (`npm run dev`), `scripts/icon.mjs` (icons from `icon.svg`), `scripts/notices.mjs` (licenses for the zip).
 - `tests/*.test.mjs`: model, layout, store, texts and history.
-- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `drag`, `link`, `menu`, `saved`.
+- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `drag`, `link`, `linkBoard`, `menu`, `saved`.
   `run.mjs` = scenarios, `images.mjs` = README images.

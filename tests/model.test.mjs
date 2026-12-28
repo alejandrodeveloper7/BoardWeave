@@ -103,6 +103,66 @@ test('deleting takes the links along', () => {
   assert.equal(s.links.length, 2);
 });
 
+test('a board can block and be blocked', () => {
+  const s = make([['A', 'c'], ['b', 'B']]);
+  let g = m.graph(s);
+  assert.ok(g.locked(g.item('c')) && g.locked(g.any('B')));
+  assert.ok(!g.locked(g.item('d')) && g.blocked(g.item('d')), 'held back by its board only');
+  assert.deepEqual(g.now().ready.map((r) => r.task.id), ['b', 'a']);
+  let before = g.blockedIds();
+  m.setDone(g.item('b'), true);
+  assert.deepEqual(m.freed(before, s, g.item('b')), [{ id: 'B', text: 'B' }], 'not every task in it');
+  g = m.graph(s); before = g.blockedIds();
+  m.setDone(g.item('a'), true);
+  assert.deepEqual(m.freed(before, s, g.item('a')).map((x) => x.id), ['c'], 'A is done when all its tasks are');
+  s.boards[0].tasks = [];
+  assert.ok(m.graph(s).locked(g.item('c')), 'an empty board is not done');
+});
+
+test('loops through boards are refused', () => {
+  let g = m.graph(make([['A', 'B']]));
+  assert.equal(g.refusal('B', 'A'), 'loop');
+  assert.equal(g.refusal('c', 'a1'), 'loop', 'c is in B, which waits for all of A');
+  assert.equal(g.refusal('a1', 'c'), null);
+  assert.equal(g.refusal('A', 'a1'), 'own');
+  assert.equal(g.refusal('b', 'A'), 'own');
+  g = m.graph(make([['c', 'b']]));
+  assert.equal(g.refusal('A', 'B'), 'loop');
+  assert.equal(g.refusal('B', 'A'), null);
+  assert.equal(g.refusal('A', 'd'), null, 'only c is needed by A');
+});
+
+test('moving a task to another board removes the links that no longer fit', () => {
+  const s = make([['b', 'B'], ['a', 'c']]);
+  assert.equal(m.moveTask(s, 'b', 'B', 'todo'), 1);
+  assert.deepEqual(s.links, [['a', 'c']]);
+  const r = make([['A', 'B'], ['c', 'd']]);
+  assert.equal(m.moveTask(r, 'd', 'A', 'todo'), 1, 'd would wait for c, and c for all of A');
+  assert.deepEqual(r.links, [['A', 'B']]);
+  assert.equal(m.moveTask(r, 'c', 'B', 'todo'), 0);
+});
+
+test('a board moves to another stream with the links inside it', () => {
+  const s = make([['a1', 'b'], ['b', 'c'], ['A', 'B']]), to = make();
+  to.boards.forEach((b) => { b.id += 2; b.x = 100; });
+  assert.equal(m.moveBoard(s, s.boards[0], to), 2);
+  assert.deepEqual([s.boards.length, s.links, to.links, to.boards.length, to.boards[2].x], [1, [], [['a1', 'b']], 3, 100]);
+  const fresh = m.newStream('new');
+  m.moveBoard(s, s.boards[0], fresh);
+  assert.deepEqual([s.boards.length, fresh.boards[0].x, fresh.boards[0].y], [0, 0, 0]);
+});
+
+test('board links are kept in files and copies, not in notes', () => {
+  const s = make([['A', 'B']]);
+  assert.deepEqual(m.normalize({ version: 1, cur: 0, streams: [s] }).streams[0].links, [['A', 'B']]);
+  const c = m.copyStream(s);
+  assert.deepEqual(c.links, [c.boards.map((b) => b.id)]);
+  s.boards[1].tasks = [];
+  m.setKind(s, s.boards[1], 'notes');
+  assert.deepEqual(s.links, []);
+  assert.equal(m.graph(s).any('B'), undefined);
+});
+
 test('ideas are apart: they do not count until they move to a column', () => {
   const s = make([['b', 'c'], ['c', 'd']]), count = m.graph(s).readyCount();
   s.boards[0].ideas.push(T('i', { subs: [sub('i1')], note: 'n' }));

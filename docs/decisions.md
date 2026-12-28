@@ -10,6 +10,7 @@ A "blocked" column has to be updated by hand and ends up wrong. Links say what w
 Only waits that the app cannot know (another person, a delivery) are marked by hand, with their own color.
 
 **D-003 · Links join tasks and subtasks, not boards**
+_Superseded by D-017._
 A line between boards does not say what is missing. Linking whole boards was tried in the prototype and removed.
 
 **D-004 · Lines only on hover**
@@ -56,3 +57,15 @@ one, so there is still a single way to create boards. Rejected: another button o
 **D-016 · Columns can be renamed, not added**
 Three states cover "to design, in development, ready" as well as the usual names, and links and "Now" keep their meaning. When the
 last column has its own name its tasks are not crossed out, because it is usually a place to stay and not an end.
+
+**D-017 · Links join any two of boards, tasks and subtasks**
+Some work waits for a whole topic, and linking its tasks one by one breaks when a new one is added. A board is done when all its
+tasks are; an empty one is not, because it is still to be filled. Boards of notes have no links, since they cannot be finished.
+
+**D-018 · A blocked board does not paint its tasks**
+The board turns red and has the padlock. Its tasks keep their own state, so what else blocks them can still be seen. They cannot start
+and are not in "Now".
+
+**D-019 · A board that changes workstream leaves its outside links behind**
+Links belong to a workstream, because lines, "Now" and "Arrange" work on one canvas. The app says how many were removed, and undo brings
+everything back. The view stays where it was, to be able to move several boards in a row.

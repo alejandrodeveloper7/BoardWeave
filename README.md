@@ -10,7 +10,7 @@
 
 ## Highlights
 
-- **Blocked means blocked.** Link two tasks, on the same board or not, and the second one stays locked until the first is done. You never update a "blocked" label by hand.
+- **Blocked means blocked.** Link two tasks, or whole boards, and the second one stays locked until the first is done. You never update a "blocked" label by hand.
 - **"Now" answers the question.** A list with only what you can start today. What unblocks the most is at the top.
 - **Ideas stay out of the way.** Each board keeps its ideas folded on its left edge. Drag one to a column when it is time to do it.
 - **Calm by default.** Lines appear only when you hover over a task, and every task fits on one line.
@@ -23,6 +23,7 @@
   - Double-click the background to create one, and drag it anywhere. Boards move aside when another one grows, so they never cover each other.
   - Three columns: Done, To do and In progress. They fit their longest task, or the width you give them.
   - Rename the columns of any board, for example To design, In development and Ready to use.
+  - Move a board to another workstream, or to a new one, from its menu.
   - "Arrange" places the boards from left to right, following their links.
 - **Tasks:**
   - Drag them between columns and boards, or finish them with one click.
@@ -31,7 +32,8 @@
 - **Ideas:** a list for each board, behind the arrow on its left edge. Ideas do not count as pending. Drag them to a column to turn them into tasks, or drag a task there to leave it for later.
 - **Notes:** boards of their own color with only a text, always in sight.
 - **Links:**
-  - From a task or a subtask to another task or subtask. Drag the lilac dot to make one.
+  - From any board, task or subtask to any other. Drag the lilac dot to make one.
+  - A board is done when all its tasks are. While it is blocked, none of its tasks can start.
   - Click the padlock to see what blocks a task and to remove the link.
   - Loops, where two tasks would wait for each other, are not allowed.
 - **Waiting for someone:** mark a task that depends on another person. It has its own color, and its own section in "Now".

@@ -77,11 +77,11 @@ const drawNotes = (board, app) => h('section.board.notes', { data: { id: board.i
 export function drawBoard(board, app) {
   if (board.kind === 'notes') return drawNotes(board, app);
   const count = (test) => board.tasks.filter(test).length;
-  const done = count((x) => x.done), locked = count(app.graph.locked), waiting = count(app.graph.waiting), all = board.tasks.length;
-  return h('section.board' + (all && done === all ? '.finished' : '') + (board.names.done ? '.renamed' : ''), { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
+  const done = count((x) => x.done), locked = count(app.graph.locked), waiting = count(app.graph.waiting), all = board.tasks.length, stuck = app.graph.locked(board);
+  return h('section.board' + (all && done === all ? '.finished' : '') + (board.names.done ? '.renamed' : '') + (stuck ? '.locked' : ''), { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
     h('div.head', editable('h2', board, 'title', app),
-      waiting > 0 && badge('clock', t('nWaiting', waiting)), locked > 0 && badge('lock', t('nBlocked', locked)), h('small', t('count', done, all)),
-      h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app)),
+      waiting > 0 && badge('clock', t('nWaiting', waiting)), stuck ? badge('lock', t('boardBlocked'), (n) => app.lockMenu(board, n)) : locked > 0 && badge('lock', t('nBlocked', locked)), h('small', t('count', done, all)),
+      h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app), dot()),
     h('div.progress', h('i', { style: `width:${all ? done / all * 100 : 0}%` })),
     h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, columnsOf(board).map((k) => drawColumn(board, k, app))),
     drawIdeas(board, app));

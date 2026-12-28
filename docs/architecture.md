@@ -17,14 +17,15 @@ index.html ─ app.js ──┬─ model.js     data, graph of links, edits     
 ```
 
 ## Data
-Described at the top of `src/model.js`. A link is `[from, to]` ("to" waits for "from") between two items of the same workstream.
+Described at the top of `src/model.js`. A link is `[from, to]` ("to" waits for "from") between two boards, tasks or subtasks of the same workstream.
 Blocked is never stored: `graph(stream)` works it out from the links, so it cannot be out of date.
 
 Ideas have the shape of a task and live in `board.ideas`, which `graph` does not read. That is why they never count, block or appear in "Now".
 
 ## Order graph
-To refuse loops and to know what a task unblocks, a task has two nodes: `start:` and `end:`. Its subtasks go after the start and
-before the end. A link leaves from the end of a task (or from a subtask) and arrives at the start of a task (or at a subtask).
+To refuse loops and to know what a task unblocks, boards and tasks have two nodes: `start:` and `end:`. What is inside goes after the
+start and before the end. A link leaves from the end of a board or task (or from a subtask) and arrives at a start (or at a subtask).
+Moving a task to another board changes what is inside what, so `moveTask` checks its links again and removes the ones that no longer fit.
 
 ## Flow of a change
 1. The UI calls an action of `app` (in `app.js`).

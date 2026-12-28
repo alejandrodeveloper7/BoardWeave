@@ -26,7 +26,9 @@ export function createCanvas(app) {
   const toWorld = ([x, y]) => ({ x: Math.round((x - view.x) / view.z), y: Math.round((y - view.y) / view.z) });
 
   // Lines of whatever is under the mouse
-  const shown = (id) => el(id) ?? el(app.graph.taskOf(id).id); // the subtasks of a finished task are not drawn
+  // The title stands for its board, and a finished task for its subtasks, which are not drawn
+  const shown = (id) => el(id)?.querySelector(':scope > .head') ?? el(id) ?? el(app.graph.taskOf(id).id);
+  const idOf = (n) => (n.matches('.head') ? n.parentNode : n).dataset.id;
   function hover(id) {
     if (id === hovered) return;
     hovered = id;
@@ -34,14 +36,14 @@ export function createCanvas(app) {
     $('lines').replaceChildren(...(id ? app.graph.linksToShow(id) : []).map(([a, b]) => {
       const p = shown(a), q = shown(b);
       p.classList.add('related'); q.classList.add('related');
-      return connect(boxOf(p, view.z), boxOf(q, view.z), app.graph.item(a).done ? '--done' : '--block');
+      return connect(boxOf(p, view.z), boxOf(q, view.z), app.graph.done(app.graph.any(a)) ? '--done' : '--block');
     }));
   }
   function look(e) {
     const n = e.target.closest?.('.sub, .task, .idea, .head');
     if (!n || !canvas.contains(n)) { hover(null); $('tip').hidden = true; return; }
-    const board = n.matches('.head') && app.board(n.parentNode.dataset.id), id = n.dataset.id;
-    hover(id ?? null);
+    const board = n.matches('.head') && app.board(n.parentNode.dataset.id), id = idOf(n);
+    hover(id);
     const about = board || (app.graph.taskOf(id) ?? app.idea(id));
     showTip(n.closest('.task') ?? n, about && [about.wait && !about.done && t('waitsFor', about.wait), about.note].filter(Boolean).join('\n'));
   }
@@ -85,11 +87,15 @@ export function createCanvas(app) {
       };
     },
     link(id) {
-      const target = (e) => { const n = under(e, '.sub, .task'); return n && n.dataset.id !== id ? n : null; };
+      const target = (e) => {
+        const n = under(e, '.sub, .task') ?? (under(e, '.ideas, .flap') ? null : under(e, '.board:not(.notes)'));
+        if (!n || n.dataset.id === id) return null;
+        return n.matches('.board') && app.graph.refusal(id, n.dataset.id) === 'own' ? null : n; // crossing its own board
+      };
       return {
         start: () => hover(null),
         move(dx, dy, e) {
-          const p = boxOf(el(id), view.z), q = toWorld(local(e));
+          const p = boxOf(shown(id), view.z), q = toWorld(local(e));
           $('lines').replaceChildren(curve(p.r, p.y, q.x, q.y, '--link'));
           only('target', target(e));
         },
@@ -100,7 +106,7 @@ export function createCanvas(app) {
   function begin(e) {
     if (e.button || drag || e.target.closest('button, input, textarea')) return;
     const on = (s) => e.target.closest(s);
-    const kind = on('.edge') ? kinds.column(on('.edge')) : on('.dot') ? kinds.link(on('.sub, .task').dataset.id) : on('.task, .idea') ? kinds.task(on('.task, .idea').dataset.id)
+    const kind = on('.edge') ? kinds.column(on('.edge')) : on('.dot') ? kinds.link(idOf(on('.sub, .task, .head'))) : on('.task, .idea') ? kinds.task(on('.task, .idea').dataset.id)
       : on('.head') ? kinds.board(on('.board').dataset.id) : on('.board') ? null : kinds.pan();
     if (!kind) return;
     if (document.activeElement !== document.body) document.activeElement.blur();
