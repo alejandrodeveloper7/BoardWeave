@@ -14,7 +14,6 @@ const out = fileURLToPath(new URL('docs/images/', root));
 // Screenshot: the example of the first run, with the lines of one task
 const shot = await app({}, { width: 1400, height: 800, scale: 2 });
 await shot.item('Publish the page').locator('.text').hover();
-await shot.addStyleTag({ content: '#help { visibility: hidden }' });
 await shot.screenshot({ path: out + 'screenshot.png' });
 
 // Animation: link two tasks, then finish them one by one and watch the rest unblock
@@ -30,8 +29,8 @@ const demo = newStream('Demo', {
   links: [['logo', 'cover'], ['cover', 'publish'], ['trailer', 'publish'], ['publish', 'demo'], ['demo', 'party']],
 });
 const W = 1200, H = 420, FPS = 20; // the window is taller, because the app keeps room for its controls
-const page = await app({ 'boards.json': serialize({ version: 1, cur: 0, streams: [demo] }, { lang: 'en', help: false }) }, { width: W, height: H + 50 });
-await page.addStyleTag({ content: `header, footer, #toast { display: none !important } .task .more { display: none }
+const page = await app({ 'boards.json': serialize({ version: 1, cur: 0, streams: [demo] }, { lang: 'en' }) }, { width: W, height: H + 50 });
+await page.addStyleTag({ content: `header, footer, #help, #toast { display: none !important } .task .more { display: none }
   #cursor { position: fixed; z-index: 99; width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 2px 3px #000a) } #cursor.down { transform: scale(.85) }` });
 await page.evaluate(() => {
   document.querySelector('#fit').click();

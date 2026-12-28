@@ -18,7 +18,10 @@
 </header>
 <main>
   <div id="canvas"><div id="world"><div id="boards"></div><svg id="lines"></svg></div></div>
-  <p id="help" data-t="help"></p>
+  <div id="help">
+    <button aria-labelledby="helpTitle" aria-describedby="helpList">?</button>
+    <div id="helpList" role="tooltip"></div>
+  </div>
   <p id="empty" data-t="empty" hidden></p>
   <footer>
     <button id="zoomOut" data-title="zoomOut">−</button>
