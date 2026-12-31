@@ -455,6 +455,7 @@ const all = [
     assert.equal(await update.textContent(), 'New version 9.1.0');
     await update.click();
     if (shots) await p.screenshot({ path: shots + '/update.png' });
+    assert.match(await p.locator('.base-dialog').textContent(), /Your boards and settings are in the "BoardWeave_data" folder/);
     await p.locator('.base-main').click();
     assert.equal(await p.evaluate(() => window.__opened), 'https://github.com/alejandrodeveloper7/BoardWeave/releases/latest');
     await update.click();

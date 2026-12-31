@@ -64,6 +64,7 @@ Patterns:
 - An input to add things one after another: `adder` in `boards.js`. Its text survives `render()` through its id and the class `add`.
 - Help: the rows of `help` in `i18n.js`, `[gesture, result]`. A new gesture adds its row.
 - Fixed texts of `index.html`: `data-t`, `data-t-title` and `data-t-aria-label`, written by `base.localize()`.
+- A text of the base that has to be different here has the same key in `src/i18n.js` (`base.keepData`).
 - `--accent` / `--on-accent` for what is selected, focused or pressed. A new grey is a variable of `:root` and one more name in `GREYS`.
 - Colors by meaning: `--done`, `--doing`, `--block`, `--wait`, `--link`, `--mark`, `--notes*`.
 

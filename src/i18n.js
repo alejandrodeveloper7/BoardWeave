@@ -37,6 +37,7 @@ export const TEXTS = {
     dotTip: 'Drag onto whatever has to wait for this',
     markDone: (x) => `Mark as done: ${x}`, markOpen: (x) => `Mark as not done: ${x}`, editText: 'Edit text',
     comment: 'Comment', addComment: 'Add comment', editComment: 'Edit comment',
+    'base.keepData': (folder) => `Your boards and settings are in the "${folder}" folder, next to the app. Leave it where it is.`, // instead of the text of the common base
     save: 'Save', cancel: 'Cancel', remove: 'Remove', add: 'Add', close: 'Close',
 
     ideas: 'Ideas', showIdeas: 'Ideas for this board', hideIdeas: 'Hide the ideas', ideasOf: (b, n) => `Ideas of ${b}: ${n}`,
@@ -101,6 +102,7 @@ export const TEXTS = {
     dotTip: 'Arrastra hasta lo que tiene que esperar a esto',
     markDone: (x) => `Marcar como hecha: ${x}`, markOpen: (x) => `Marcar como no hecha: ${x}`, editText: 'Editar texto',
     comment: 'Comentario', addComment: 'Añadir comentario', editComment: 'Editar comentario',
+    'base.keepData': (folder) => `Tus tablones y tus ajustes están en la carpeta "${folder}", junto a la app. Déjala donde está.`,
     save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar', add: 'Añadir', close: 'Cerrar',
 
     ideas: 'Ideas', showIdeas: 'Ideas para este tablón', hideIdeas: 'Ocultar las ideas', ideasOf: (b, n) => `Ideas de ${b}: ${n}`,
