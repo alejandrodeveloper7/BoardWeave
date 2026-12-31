@@ -18,21 +18,24 @@
 
 ## All features
 
-- **Workstreams:** one tab for each area, such as a game, the house or a course, with its own canvas.
+- **Workstreams:** one tab for each area, such as a game, the house or a course, with its own canvas. Drag the tabs to change their order.
 - **Boards:**
   - Double-click the background to create one, and drag it anywhere. Boards move aside when another one grows, so they never cover each other.
   - Three columns: Done, To do and In progress. They fit their longest task, or the width you give them.
   - Rename the columns of any board, for example To design, In development and Ready to use.
+  - Eight colors, for boards and notes.
+  - Hold Shift to select several boards, with a rectangle or one by one, and move them together.
   - Move a board to another workstream, or to a new one, from its menu.
   - "Arrange" places the boards from left to right, following their links.
 - **Tasks:**
-  - Drag them between columns and boards, or finish them with one click.
+  - Drag them between columns and boards, or finish them with one click. A bar shows where they will land.
+  - Drag subtasks to change their order or to take them to another task.
   - Subtasks with their own checkbox. Right-click a task to add several in a row.
   - Comments that show up on hover, like in a spreadsheet, for tasks and boards.
 - **Ideas:** a list for each board, behind the arrow on its left edge. Ideas do not count as pending. Drag them to a column to turn them into tasks, or drag a task there to leave it for later.
-- **Notes:** boards of their own color with only a text, always in sight.
+- **Notes:** boards of their own color with only a text, always in sight. They can also be shown in the middle of the window when the app opens.
 - **Links:**
-  - From any board, task or subtask to any other. Drag the lilac dot to make one.
+  - From any workstream, board, task or subtask to any other, also between workstreams. Drag the lilac dot to make one.
   - A board is done when all its tasks are. While it is blocked, none of its tasks can start.
   - Click the padlock to see what blocks a task and to remove the link.
   - Loops, where two tasks would wait for each other, are not allowed.

@@ -17,6 +17,10 @@ Positions were fixed while sizes changed. `settle` runs after every drawing.
 A text edited in place is saved in a timer after the click (M-002), and the test counted elements before it ran. In
 `tests/ui/run.mjs`, wait for the result with `waitFor()` when it follows an edit; do not count right away.
 
+**M-006 · Lines between columns could not be seen**
+The gap was 4 px and the curves swung further than that. The gap has to fit a curve and its arrow, and the bend of a curve cannot be
+longer than the distance it covers (`curve` in `ui/lines.js`).
+
 ## Inherited from the sibling apps (same stack)
 - Build with MSVC on CI so `WebView2Loader.dll` is linked statically.
 - FileDescription is only set by the rcedit step in CI; tauri-build ignores it.

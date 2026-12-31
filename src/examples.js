@@ -1,5 +1,5 @@
 // Two invented workstreams, to see how everything works. Pure.
-import { newBoard, newStream, newTask, newSub } from './model.js';
+import { VERSION, newBoard, newStream, newTask, newSub } from './model.js';
 
 // Task: 'text' or ['text', { doing, done, wait, note, subs: ['*done one', 'open one'] }]. [en, es] pairs are texts.
 const GAME = {
@@ -15,15 +15,15 @@ const GAME = {
       { id: 'logo', text: ['Final logo', 'Logo final'], wait: ['the logo artist', 'la persona del logo'] },
       { id: 'shots', text: ['Take screenshots', 'Hacer capturas'] },
       { id: 'capsule', text: ['Store cover', 'Portada de la tienda'] }] },
-    { title: ['Store page', 'Página de la tienda'], x: 600, y: 60, tasks: [
+    { title: ['Store page', 'Página de la tienda'], x: 660, y: 60, tasks: [
       { id: 'about', text: ['Write the description', 'Escribir la descripción'], note: ['Say what makes it different in the first line.', 'Decir en la primera línea qué la hace diferente.'] },
       { id: 'trailer', text: ['Record the trailer', 'Grabar el tráiler'] },
       { id: 'publish', text: ['Publish the page', 'Publicar la página'] }] },
-    { title: ['Demo', 'Demo'], x: 1150, y: 110, tasks: [
+    { title: ['Demo', 'Demo'], x: 1260, y: 110, tasks: [
       { id: 'menu', text: ['Main menu', 'Menú principal'], doing: true },
       { id: 'wishlist', text: ['Link to the store', 'Enlace a la tienda'] },
       { id: 'send', text: ['Send it to players', 'Enviarla a jugadores'] }] },
-    { title: ['Remember', 'Para recordar'], x: 600, y: 420, text: [
+    { title: ['Remember', 'Para recordar'], x: 660, y: 420, text: [
       'The demo lasts 20 minutes at most.\n\nColors: cold at sea, warm in the caves.',
       'La demo dura 20 minutos como mucho.\n\nColores: fríos en el mar, cálidos en las cuevas.'] },
   ],
@@ -43,7 +43,7 @@ const HOME = {
       { id: 'wood', text: ['Buy wood', 'Comprar madera'] },
       { id: 'build', text: ['Build the frame', 'Montar la estructura'], subs: [
         { text: ['Cut', 'Cortar'] }, { text: ['Sand', 'Lijar'] }, { text: ['Join', 'Unir'] }] }] },
-    { title: ['Living room', 'Salón'], x: 600, y: 100, note: ['The furniture goes to the shelter while it dries.', 'Los muebles van al cobertizo mientras se seca.'], tasks: [
+    { title: ['Living room', 'Salón'], x: 660, y: 100, note: ['The furniture goes to the shelter while it dries.', 'Los muebles van al cobertizo mientras se seca.'], tasks: [
       { text: ['Choose the color', 'Elegir el color'], done: true },
       { id: 'clear', text: ['Clear the room', 'Vaciar el salón'] },
       { id: 'paint', text: ['Paint', 'Pintar'] }] },
@@ -66,7 +66,11 @@ function build(plan, k) {
       return task;
     }),
   }));
-  return newStream(text(plan.name), { boards, links: plan.links.map(([a, b]) => [ids[a], ids[b]]) });
+  return { stream: newStream(text(plan.name), { boards }), links: plan.links.map(([a, b]) => [ids[a], ids[b]]) };
 }
 
-export const exampleStreams = (lang) => [GAME, HOME].map((p) => build(p, lang === 'es' ? 1 : 0));
+/** Data with the two workstreams, ready to use. */
+export const exampleData = (lang) => {
+  const built = [GAME, HOME].map((p) => build(p, lang === 'es' ? 1 : 0));
+  return { version: VERSION, cur: 0, streams: built.map((b) => b.stream), links: built.flatMap((b) => b.links) };
+};

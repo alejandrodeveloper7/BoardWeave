@@ -67,8 +67,8 @@ function drawIdeas(board, app) {
 }
 
 /** A board with only a text, saved while it is typed. */
-const drawNotes = (board, app) => h('section.board.notes', { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
-  h('div.head', editable('h2', board, 'title', app), h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app)),
+const drawNotes = (board, app) => h('section.board.notes', { data: { id: board.id, color: board.color }, style: `left:${board.x}px;top:${board.y}px` },
+  h('div.head', editable('h2', board, 'title', app), board.opens && h('small', t('opens')), h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app)),
   h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, h('div.column.page', { data: { board: board.id, column: 'notes' } },
     h('textarea', { id: 'notes-' + board.id, value: board.text, spellcheck: false, placeholder: t('notesHint'), 'aria-label': board.title,
       onfocus: app.startNotes, oninput: (e) => app.typeNotes(board, e.target.value), onblur: app.endNotes }),
@@ -78,7 +78,7 @@ export function drawBoard(board, app) {
   if (board.kind === 'notes') return drawNotes(board, app);
   const count = (test) => board.tasks.filter(test).length;
   const done = count((x) => x.done), locked = count(app.graph.locked), waiting = count(app.graph.waiting), all = board.tasks.length, stuck = app.graph.locked(board);
-  return h('section.board' + (all && done === all ? '.finished' : '') + (board.names.done ? '.renamed' : '') + (stuck ? '.locked' : ''), { data: { id: board.id }, style: `left:${board.x}px;top:${board.y}px` },
+  return h('section.board' + (all && done === all ? '.finished' : '') + (board.names.done ? '.renamed' : '') + (stuck ? '.locked' : ''), { data: { id: board.id, color: board.color }, style: `left:${board.x}px;top:${board.y}px` },
     h('div.head', editable('h2', board, 'title', app),
       waiting > 0 && badge('clock', t('nWaiting', waiting)), stuck ? badge('lock', t('boardBlocked'), (n) => app.lockMenu(board, n)) : locked > 0 && badge('lock', t('nBlocked', locked)), h('small', t('count', done, all)),
       h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app), dot()),

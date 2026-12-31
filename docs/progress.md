@@ -1,10 +1,17 @@
 # Progress
 
-_Version: 0.3.0_
+_Version: 0.4.0_
 
 ## State
 The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.4.0)
+- Links to and from workstreams, and between things of different workstreams.
+- Order of workstreams and subtasks by dragging, with a bar that shows where things will land.
+- Selection of boards with Shift; they move, change color and change workstream together.
+- Colors of boards and notes. Notes shown in the middle of the window on opening.
+- Wider gap between columns, for the lines.
 
 ## Done (v0.3.0)
 - Links between any two of boards, tasks and subtasks.
@@ -29,7 +36,7 @@ Not checked yet in the native window: file dialogs, closing with unsaved changes
 - English and Spanish. Two example workstreams on the first run.
 
 ## Next steps
-- Try 0.3.0 on Windows and fix what shows up.
+- Try 0.4.0 on Windows and fix what shows up.
 - Features to be defined from daily use as a replacement for a spreadsheet of workstreams.
 
 ## Ideas, not decided

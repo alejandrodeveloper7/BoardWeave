@@ -1,18 +1,18 @@
 // State and actions. The model answers and edits, ui/ draws, and this file joins them.
 import * as model from './model.js';
 import { arrange, settle } from './layout.js';
-import { exampleStreams } from './examples.js';
+import { exampleData } from './examples.js';
 import { createHistory } from './history.js';
 import { createStore, deserialize, localDay, serialize } from './store.js';
 import { files, onClose, openCopy, saveCopy } from './io.js';
 import { LANGS, getLang, setLang, systemLang, t } from './i18n.js';
-import { $, afterPress, editInPlace, h, toast } from './ui/dom.js';
+import { $, afterPress, editInPlace, h, icon, toast } from './ui/dom.js';
 import { askText, askTexts, closePopups, openMenu } from './ui/popups.js';
 import { columnName, drawBoard } from './ui/boards.js';
 import { drawNow } from './ui/now.js';
 import { boardElement, createCanvas } from './ui/canvas.js';
 
-let S = null;                       // data: { version, cur, streams }
+let S = null;                       // data: { version, cur, streams, links }
 let settings = {};                  // { lang }
 let showNow = false;
 let unread = null;                  // why the data file could not be read
@@ -27,6 +27,11 @@ const app = {
   graph: null, // rebuilt by render()
   get stream() { return S.streams[S.cur]; },
   board: (id) => app.stream.boards.find((b) => b.id === id),
+  /** Name of anything; what is in another workstream says in which one. */
+  label(id) {
+    const g = app.graph, s = g.streamOf(id);
+    return s === app.stream || s.id === id ? g.name(id) : `${g.name(id)} (${s.name})`;
+  },
   idea: (id) => app.stream.boards.flatMap((b) => b.ideas).find((x) => x.id === id),
   ideasOpen: (board) => openIdeas.has(board.id),
   snapshot: () => JSON.stringify(S),
@@ -53,7 +58,7 @@ const app = {
     app.edit(boardElement(board.id).querySelector('h2'), board, 'title');
   },
   useFor(board, kind) {
-    change(() => model.setKind(app.stream, board, kind));
+    change(() => model.setKind(S, board, kind));
     if (kind === 'notes') $('notes-' + board.id).focus();
   },
   renameColumn(node, board, column) {
@@ -91,30 +96,36 @@ const app = {
   stopWaiting(task) { freeing(task, () => { task.wait = ''; }); },
   moveTask(id, boardId, column, beforeId) {
     const task = app.graph.item(id);
-    if (!task || column === 'ideas') return freeing({ id }, () => model.moveTask(app.stream, id, boardId, column, beforeId));
+    if (!task || column === 'ideas') return freeing({ id }, () => model.moveTask(S, id, boardId, column, beforeId));
     if (column === 'doing' && !task.doing) {
-      const g = app.graph, to = app.board(boardId), open = { ...task, done: false };
-      const holds = [...(g.locked(open) ? g.holding(open) : []), ...(g.locked(to) ? g.blockers(to) : [])];
-      if (task.wait || holds.length) return toast(t('stillBlocked', task.wait || g.name(holds[0][0])));
+      const g = app.graph, open = { ...task, done: false };
+      const holds = [...(g.locked(open) ? g.holding(open) : []), ...[app.board(boardId), app.stream].filter(g.locked).flatMap(g.blockers)];
+      if (task.wait || holds.length) return toast(t('stillBlocked', task.wait || app.label(holds[0][0])));
     }
     let lost = 0;
-    freeing(task, () => { lost = model.moveTask(app.stream, id, boardId, column, beforeId); });
+    freeing(task, () => { lost = model.moveTask(S, id, boardId, column, beforeId); });
     if (lost) toast(t('linksLost', lost));
   },
+  moveSub(id, taskId, beforeId) {
+    let lost = 0;
+    freeing({ id }, () => { lost = model.moveSub(S, id, taskId, beforeId); });
+    if (lost) toast(t('linksLost', lost));
+  },
+  moveStream(id, beforeId) { change(() => model.moveStream(S, id, beforeId)); },
   link(from, to) {
     const why = app.graph.refusal(from, to);
     if (why) toast(t({ own: 'linkOwn', linked: 'linkLinked', loop: 'linkLoop' }[why]));
-    else change(() => model.addLink(app.stream, from, to));
+    else change(() => model.addLink(S, from, to));
   },
   comment(item, anchor) { askText(anchor, t('comment'), item.note, (v) => change(() => { item.note = v; })); },
   fitColumn(board, column) { change(() => { delete board.widths[column]; }); },
   addSubs(task) { askTexts(boardElement(task.id), t('newSub'), (text) => change(() => task.subs.push(model.newSub(text)))); },
-  deleteSub(task, sub) { change(() => model.removeSub(app.stream, task, sub.id)); },
+  deleteSub(task, sub) { change(() => model.removeSub(S, task, sub.id)); },
 
   lockMenu(item, anchor) {
     openMenu(anchor, [
       item.wait && [t('stopWaiting', item.wait), () => app.stopWaiting(item)],
-      ...app.graph.holding(item).map((l) => [t('unlink', app.graph.name(l[0])), () => unlink(l)]),
+      ...app.graph.holding(item).map((l) => [t('unlink', app.label(l[0])), () => unlink(l)]),
     ]);
   },
   taskMenu(task, anchor) {
@@ -124,7 +135,7 @@ const app = {
       linksItem(task),
       !task.done && [t('waitFor'), (a) => askText(a, t('waitQuestion'), task.wait, (v) => change(() => { task.wait = v; }))],
       [t('toIdea'), () => app.moveTask(task.id, app.graph.boardOf(task.id).id, 'ideas')],
-      [t('deleteTask'), () => { change(() => model.removeTask(app.stream, task)); toast(t('taskDeleted')); }],
+      [t('deleteTask'), () => { change(() => model.removeTask(S, task)); toast(t('taskDeleted')); }],
     ]);
   },
   ideaMenu(idea, anchor) {
@@ -132,11 +143,11 @@ const app = {
     openMenu(anchor, [
       [t('toTask'), () => app.moveTask(idea.id, board.id, 'todo')],
       [t(idea.note ? 'editComment' : 'addComment'), (a) => app.comment(idea, a)],
-      [t('deleteIdea'), () => { change(() => model.removeTask(app.stream, idea)); toast(t('ideaDeleted')); }],
+      [t('deleteIdea'), () => { change(() => model.removeTask(S, idea)); toast(t('ideaDeleted')); }],
     ]);
   },
   boardMenu(board, anchor) {
-    const notes = board.kind === 'notes';
+    const notes = board.kind === 'notes', all = canvas.together(board);
     openMenu(anchor, [
       [t('rename'), () => app.edit(boardElement(board.id).querySelector('h2'), board, 'title')],
       Object.keys(board.names).length > 0 && [t('usualNames'), () => change(() => { board.names = {}; })],
@@ -144,11 +155,13 @@ const app = {
       !notes && Object.keys(board.widths).length > 0 && [t('fitColumns'), () => change(() => { board.widths = {}; })],
       [t(board.note ? 'editComment' : 'addComment'), (a) => app.comment(board, a)],
       !notes && linksItem(board),
+      [t('color'), (a) => openMenu(a, ['', ...model.COLORS].map((c) => [[h('i.swatch', { data: { color: c } }), t(c || 'usualColor')], () => change(() => { for (const b of all) b.color = c; })]))],
+      notes && [t(board.opens ? 'notOnOpening' : 'onOpening'), () => change(() => { board.opens = !board.opens; })],
       [t('moveTo'), (a) => openMenu(a, [
-        ...S.streams.filter((s) => s !== app.stream).map((s) => [s.name, () => moveBoard(board, s)]),
-        [t('toNewStream'), () => askText(a, t('newStream'), '', (v) => { if (v) moveBoard(board, model.newStream(v)); })],
+        ...S.streams.filter((s) => s !== app.stream).map((s) => [s.name, () => moveBoards(all, s)]),
+        [t('toNewStream'), () => askText(a, t('newStream'), '', (v) => { if (v) moveBoards(all, model.newStream(v)); })],
       ])],
-      [t('deleteBoard'), () => { change(() => model.removeBoard(app.stream, board)); toast(t('boardDeleted')); }],
+      [t('deleteBoard'), () => { change(() => model.removeBoard(S, board)); toast(t('boardDeleted')); }],
     ]);
   },
 };
@@ -165,26 +178,26 @@ function change(edit) {
 function freeing(item, edit) {
   const blocked = app.graph.blockedIds(), task = app.graph.taskOf(item.id);
   change(edit);
-  const free = model.freed(blocked, app.stream, task);
+  const free = model.freed(blocked, S, task);
   if (!free.length) return;
   canvas.flash(free.map((x) => x.id));
   toast(t('unblocked', free.map((x) => x.text).join(', ')));
 }
-/** Menu entry with the links of a board or a task. */
+/** Menu entry with the links of anything. */
 function linksItem(x) {
-  const g = app.graph, links = g.linksOf(x);
-  return links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${g.name(l[0])} → ${g.name(l[1])}`, () => unlink(l)]))];
+  const links = app.graph.linksOf(x);
+  return links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${app.label(l[0])} → ${app.label(l[1])}`, () => unlink(l)]))];
 }
 /** To another workstream, or to a new one. The view stays where it is, to go on moving boards. */
-function moveBoard(board, to) {
-  let lost;
+function moveBoards(boards, to) {
+  let lost = 0;
   change(() => {
     if (!S.streams.includes(to)) S.streams.push(to);
-    lost = model.moveBoard(app.stream, board, to);
+    for (const b of boards) lost += model.moveBoard(S, b, to);
   });
-  toast([t('boardMoved', to.name), lost > 0 && t('linksLost', lost)].filter(Boolean).join(' '));
+  toast([t('boardsMoved', boards.length, to.name), lost > 0 && t('linksLost', lost)].filter(Boolean).join(' '));
 }
-const unlink = (link) => change(() => model.removeLink(app.stream, link));
+const unlink = (link) => change(() => model.removeLink(S, link));
 
 // Workstreams
 function openStream(i) {
@@ -201,14 +214,15 @@ function addStream() {
   canvas.fit();
   renameStream();
 }
-function addStreams(list) {
-  change(() => { S.streams.push(...list.map(model.copyStream)); S.cur = S.streams.length - list.length; });
+function addStreams(data) {
+  change(() => { model.addData(S, data); S.cur = S.streams.length - data.streams.length; });
   canvas.fit();
 }
 const streamMenu = (e) => openMenu(e.currentTarget, [
   [t('rename'), renameStream],
+  linksItem(app.stream),
   S.streams.length > 1 && [t('deleteStream'), () => {
-    change(() => { S.streams.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); });
+    change(() => model.removeStream(S, app.stream));
     canvas.fit();
     toast(t('streamDeleted'));
   }],
@@ -216,7 +230,7 @@ const streamMenu = (e) => openMenu(e.currentTarget, [
 
 // Drawing
 function render() {
-  const g = app.graph = model.graph(app.stream), ready = g.readyCount();
+  const g = app.graph = model.graph(S), ready = g.readyCount();
   // Texts being typed survive, and so does the focus
   const typed = [...document.querySelectorAll('.add')].map((i) => [i.id, i.value]), focus = document.activeElement?.closest?.('.add, .page textarea');
   const id = focus?.id, caret = focus && [focus.selectionStart, focus.selectionEnd];
@@ -228,7 +242,8 @@ function render() {
   push();
   canvas.reset();
 
-  $('streams').replaceChildren(...S.streams.map((s, i) => h('button', { 'aria-pressed': i === S.cur, title: i === S.cur ? t('renameTip') : '', onclick: () => openStream(i), ondblclick: renameStream }, s.name)),
+  $('streams').replaceChildren(...S.streams.map((s, i) => h('button.stream' + (g.locked(s) ? '.locked' : ''), { data: { id: s.id }, 'aria-pressed': i === S.cur, onclick: () => openStream(i), ondblclick: renameStream },
+    g.locked(s) && h('span.badge', { onclick: (e) => { e.stopPropagation(); app.lockMenu(s, e.currentTarget); }, ondblclick: (e) => e.stopPropagation() }, icon('lock')), s.name, h('span.dot'))),
     h('button.small', { id: 'streamMore', 'aria-label': t('streamActions'), onclick: streamMenu }, '⋯'),
     h('button.small', { id: 'streamAdd', title: t('newStream'), 'aria-label': t('newStream'), onclick: addStream }, '+'));
   $('langs').replaceChildren(...LANGS.map((l) => h('button', { 'aria-pressed': l === getLang(), onclick: () => chooseLang(l) }, l.toUpperCase())));
@@ -259,7 +274,8 @@ function chooseLang(l) {
 }
 function arrangeBoards() {
   if (showNow) { showNow = false; render(); }
-  const g = app.graph, edges = app.stream.links.map(([a, b]) => [g.boardOf(a).id, g.boardOf(b).id]);
+  const g = app.graph, here = (id) => g.streamOf(id) === app.stream && g.boardOf(id)?.id;
+  const edges = S.links.map((l) => l.map(here)).filter(([a, b]) => a && b);
   const spots = arrange(canvas.boxes(), edges);
   canvas.slide(() => {
     change(() => { for (const b of app.stream.boards) Object.assign(b, spots.get(b.id)); });
@@ -277,14 +293,27 @@ async function importCopy() {
   if (text === null) return;
   const copy = deserialize(text);
   if (!copy) return toast(t('copyBad'), true);
-  addStreams(copy.data.streams);
+  addStreams(copy.data);
   toast(t('copyAdded', copy.data.streams.length));
 }
 const moreMenu = (e) => openMenu(e.currentTarget, [
   [t('saveCopy'), exportCopy],
   [t('addCopy'), importCopy],
-  [t('addExamples'), () => addStreams(exampleStreams(getLang()))],
+  [t('addExamples'), () => addStreams(exampleData(getLang()))],
 ]);
+
+/** The notes marked for it, of every workstream, in the middle of the window until they are closed. */
+function showOpening() {
+  const notes = S.streams.flatMap((s) => s.boards.filter((b) => b.opens && b.text.trim()).map((b) => [s, b]));
+  if (!notes.length) return;
+  const close = () => { $('opening').hidden = true; };
+  $('opening').replaceChildren(h('div', notes.map(([s, b]) => h('article', { data: { color: b.color } }, h('h2', b.title), h('small', s.name), h('p', b.text))),
+    h('button', { onclick: close }, t('close'))));
+  $('opening').hidden = false;
+  $('opening').onclick = (e) => { if (e.target === $('opening')) close(); };
+  $('opening').onkeydown = (e) => { if (e.key === 'Escape') close(); };
+  $('opening').querySelector('button').focus();
+}
 
 function step(kind) {
   const text = history[kind](app.snapshot());
@@ -313,12 +342,13 @@ try { loaded = await store.load(); } catch (e) { unread = e; }
 settings = { ...settings, ...loaded.settings };
 setLang(settings.lang ?? systemLang(navigator.language));
 document.documentElement.lang = getLang();
-S = loaded.data ?? { version: model.VERSION, cur: 0, streams: exampleStreams(getLang()) };
+S = loaded.data ?? exampleData(getLang());
 await document.fonts.ready;
 render();
 await document.fonts.ready; // the first texts ask for the font
 render();
 canvas.fit();
+showOpening();
 if (unread) toast(t('readFailed', unread.message ?? unread), true);
 if (loaded.problem) toast(t(loaded.problem), true);
 document.body.dataset.ready = '';

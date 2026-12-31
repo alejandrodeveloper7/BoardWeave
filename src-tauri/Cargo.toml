@@ -1,6 +1,6 @@
 [package]
 name = "boardweave"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 description = "BoardWeave - Task boards that know what blocks what"
 authors = ["alejandrodeveloper7"]
