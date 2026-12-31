@@ -6,12 +6,12 @@ export const BACKUPS = 'backups';
 export const KEEP = 14;
 
 const parse = (text) => { try { return JSON.parse(text.replace(/^\ufeff/, '')); } catch { return null; } };
-/** Text of a data file. Settings travel with it, and are ignored when the file is added to another copy. */
-export const serialize = (data, settings) => JSON.stringify({ app: 'BoardWeave', ...data, settings }, null, 1);
-/** → { data, settings } or null when the text is not a BoardWeave file. */
+/** Text of a data file. */
+export const serialize = (data) => JSON.stringify({ app: 'BoardWeave', ...data }, null, 1);
+/** → { data, lang } or null when the text is not a BoardWeave file. */
 export function deserialize(text) {
   const raw = parse(text), data = normalize(raw);
-  return data && { data, settings: raw.settings && typeof raw.settings === 'object' ? raw.settings : {} };
+  return data && { data, lang: raw.settings?.lang };
 }
 
 export function createStore(files, { delay = 300, today = localDay, onError = () => {} } = {}) {
@@ -50,10 +50,10 @@ export function createStore(files, { delay = 300, today = localDay, onError = ()
   const flush = () => (writing = writing.then(write));
 
   return {
-    /** → { data, settings, problem }. data is null the first time; problem is 'restored' or 'damaged' when the file was bad. */
+    /** → { data, lang, problem }. lang is only in files until 0.4. data is null the first time; problem is 'restored' or 'damaged' when the file was bad. */
     async load() {
       const text = await files.read(DATA);
-      if (text === null) return { data: null, settings: {}, problem: null };
+      if (text === null) return { data: null, problem: null };
       const good = deserialize(text);
       if (good) { saved = text; return { ...good, problem: null }; }
       await files.write(`boards-damaged-${Date.now()}.json`, text);
@@ -61,9 +61,9 @@ export function createStore(files, { delay = 300, today = localDay, onError = ()
         const old = deserialize(await files.read(`${BACKUPS}/${n}`) ?? '');
         if (old) return { ...old, problem: 'restored' };
       }
-      return { data: null, settings: {}, problem: 'damaged' };
+      return { data: null, problem: 'damaged' };
     },
-    save(data, settings) { pending = serialize(data, settings); clearTimeout(timer); timer = setTimeout(flush, delay); },
+    save(data) { pending = serialize(data); clearTimeout(timer); timer = setTimeout(flush, delay); },
     flush,
   };
 }

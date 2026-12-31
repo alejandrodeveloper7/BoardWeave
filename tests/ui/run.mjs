@@ -7,7 +7,7 @@ import { exampleData } from '../../src/examples.js';
 import { newBoard, newStream, newTask } from '../../src/model.js';
 
 const shots = process.argv[2], only = process.env.ONLY ?? '';
-const saved = (data) => ({ 'boards.json': serialize(data, {}) }), file = (streams) => saved({ version: 1, cur: 0, streams, links: [] });
+const saved = (data) => ({ 'boards.json': serialize(data) }), file = (streams) => saved({ version: 1, cur: 0, streams, links: [] });
 const overlaps = (p) => p.evaluate(() => {
   const r = [...document.querySelectorAll('.board')].map((e) => e.getBoundingClientRect());
   return r.some((a, i) => r.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
@@ -270,7 +270,7 @@ const all = [
     assert.ok(await list.isVisible(), 'the mouse can go up to the list');
     await p.mouse.move(700, 5);
     assert.ok(await list.isHidden());
-    await p.locator('#langs').getByText('ES').click();
+    await p.language('es');
     await p.locator('#help button').hover();
     assert.equal(await list.locator('h3').textContent(), 'Cómo funciona');
   }],
@@ -368,7 +368,7 @@ const all = [
     await p.item('Main menu').locator('.check').click();
     assert.equal(await p.item('Main menu').locator('.text').evaluate((e) => getComputedStyle(e).textDecorationLine), 'none');
     assert.equal(await p.board('Art').locator('.column.done h3').textContent(), 'Done');
-    await p.locator('#langs').getByText('ES').click();
+    await p.language('es');
     assert.deepEqual(await demo.locator('h3').allTextContents(), ['Ready to use', 'Pendiente', 'In development']);
     if (shots) await p.screenshot({ path: shots + '/names.png' });
     await p.menu(demo.locator('.head .more'), 'Usar los nombres de siempre en las columnas');
@@ -415,10 +415,55 @@ const all = [
   ['language: from the system, chosen and remembered', {}, async (p) => {
     assert.equal(await p.locator('#arrange').textContent(), 'Ordenar');
     assert.equal(await p.board('Arte').count(), 1);
-    await p.locator('#langs').getByText('EN').click();
+    await p.language('en');
     assert.equal(await p.locator('#arrange').textContent(), 'Arrange');
-    assert.equal((await p.saved()).settings.lang, 'en');
+    assert.equal(await p.locator('#more').getAttribute('title'), 'More options');
+    await p.reload();
+    await p.locator('body[data-ready]').waitFor();
+    assert.equal(await p.locator('#arrange').textContent(), 'Arrange');
   }, { locale: 'es-ES' }],
+  ['the language that an old data file kept is still used', { 'boards.json': JSON.stringify({ app: 'BoardWeave', ...exampleData('en'), settings: { lang: 'es' } }) }, async (p) => {
+    assert.equal(await p.locator('#arrange').textContent(), 'Ordenar');
+    await p.language('en');
+    await p.reload();
+    await p.locator('body[data-ready]').waitFor();
+    assert.equal(await p.locator('#arrange').textContent(), 'Arrange', 'a later choice wins');
+  }],
+  ['settings: colors, without touching those with a meaning', {}, async (p) => {
+    const css = (sel, prop) => p.locator(sel).first().evaluate((e, k) => getComputedStyle(e)[k], prop);
+    const ground = await css('body', 'backgroundColor'), dot = await css('.task .dot', 'backgroundColor'), locked = await css('.task.locked', 'backgroundColor');
+    await p.locator('#settings').click();
+    await p.locator('[data-kind=back] [title=forest]').click();
+    await p.locator('[data-kind=accent] [title=orange]').click();
+    if (shots) await p.screenshot({ path: shots + '/settings.png' });
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.base-dialog').count(), 0);
+    assert.notEqual(await css('body', 'backgroundColor'), ground);
+    assert.deepEqual([await css('.task .dot', 'backgroundColor'), await css('.task.locked', 'backgroundColor')], [dot, locked]);
+    if (shots) await p.screenshot({ path: shots + '/colors.png' });
+    await p.locator('#now').click();
+    assert.equal(await css('#now', 'backgroundColor'), 'rgb(255, 156, 102)');
+    if (shots) await p.screenshot({ path: shots + '/colors-now.png' });
+    await p.reload();
+    await p.locator('body[data-ready]').waitFor();
+    assert.notEqual(await css('body', 'backgroundColor'), ground, 'it is remembered');
+  }],
+  ['a new version: open its page, or skip it', { __latest: 'v9.1.0' }, async (p) => {
+    const update = p.locator('#update');
+    await update.waitFor();
+    assert.equal(await p.evaluate(() => window.__asked), 'https://api.github.com/repos/alejandrodeveloper7/BoardWeave/releases/latest');
+    assert.equal(await update.textContent(), 'New version 9.1.0');
+    await update.click();
+    if (shots) await p.screenshot({ path: shots + '/update.png' });
+    await p.locator('.base-main').click();
+    assert.equal(await p.evaluate(() => window.__opened), 'https://github.com/alejandrodeveloper7/BoardWeave/releases/latest');
+    await update.click();
+    await p.getByRole('button', { name: 'Skip this version' }).click();
+    assert.ok(await update.isHidden());
+    await p.reload();
+    await p.locator('body[data-ready]').waitFor();
+    assert.ok(await update.isHidden());
+  }],
   ['copies: save, add and refuse other files', { 'C:\\other.json': '{"a":1}' }, async (p) => {
     await p.next('C:\\copy');
     await p.menu(p.locator('#more'), 'Save a copy…');

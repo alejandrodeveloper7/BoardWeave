@@ -1,10 +1,14 @@
 # Progress
 
-_Version: 0.4.0_
+_Version: 0.5.0_
 
 ## State
 The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.5.0)
+- Common base: settings with language, background and accent colors, notice of new versions, link for bugs and ideas.
+- MIT with the Commons Clause, forms for issues.
 
 ## Done (v0.4.0)
 - Links to and from workstreams, and between things of different workstreams.
@@ -36,8 +40,8 @@ Not checked yet in the native window: file dialogs, closing with unsaved changes
 - English and Spanish. Two example workstreams on the first run.
 
 ## Next steps
-- Try 0.4.0 on Windows and fix what shows up.
-- Features to be defined from daily use as a replacement for a spreadsheet of workstreams.
+- Try 0.5.0 on Windows: settings, colors, links to the browser.
+- Polish what shows up in daily use.
 
 ## Ideas, not decided
 - Dates and reminders are left to a separate app: they need to notify with the window closed, and nothing here depends on a date.

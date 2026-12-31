@@ -29,7 +29,7 @@ const demo = newStream('Demo', {
   links: [['logo', 'cover'], ['cover', 'publish'], ['trailer', 'publish'], ['publish', 'demo'], ['demo', 'party']],
 });
 const W = 1200, H = 420, FPS = 20; // the window is taller, because the app keeps room for its controls
-const page = await app({ 'boards.json': serialize({ version: 1, cur: 0, streams: [demo] }, { lang: 'en' }) }, { width: W, height: H + 50 });
+const page = await app({ 'boards.json': serialize({ version: 1, cur: 0, streams: [demo] }) }, { width: W, height: H + 50 });
 await page.addStyleTag({ content: `header, footer, #help, #toast { display: none !important } .task .more { display: none }
   #cursor { position: fixed; z-index: 99; width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 2px 3px #000a) } #cursor.down { transform: scale(.85) }` });
 await page.evaluate(() => {

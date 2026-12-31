@@ -7,6 +7,9 @@ Your boards are saved by themselves in "BoardWeave_data", next to the exe (when 
 for each of the last 14 days of use. To update, replace BoardWeave.exe and keep that folder.
 To move a copy to another PC: "..." menu > Save a copy, and there, "..." menu > Add workstreams from a copy.
 
+Connections: once a day at most, BoardWeave asks GitHub whether there is a new version. It sends nothing about you or
+your boards, and you can turn it off in Settings. There are no other connections.
+
 First launch: Windows SmartScreen may say "Windows protected your PC" because the exe isn't digitally signed.
 Click "More info" > "Run anyway".
 
@@ -26,4 +29,4 @@ How to use
 - "Now" lists only what you can do, with what unblocks the most first. "Arrange" places the boards in order.
 - The wheel zooms, and dragging the background moves around.
 
-BoardWeave is under the MIT License (LICENSE.txt). What it is built with is listed in THIRD-PARTY-NOTICES.txt.
+License: free to use, also at work. Selling BoardWeave is not allowed. See LICENSE.txt and THIRD-PARTY-NOTICES.txt.

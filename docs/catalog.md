@@ -19,6 +19,7 @@ Keep this in sync with the code, in the same commit.
 | `list_data` | `(folder) → names` | A missing folder is empty |
 | `remove_data` | `(name)` | |
 | `read_copy`, `write_copy` | `(path)`, `(path, text)` | A file chosen in a dialog |
+| `open_url` | `(url)` | Opens a page of this repository in the browser; anything else is refused |
 
 Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safely`, `resolve_data_dir`, `single_instance`, `answer_show_requests`.
 
@@ -39,10 +40,12 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 | Module | Exports |
 |---|---|
 | `src/history.js` | `createHistory(limit) → {push, undo, redo, canUndo}` |
+| `src/common/` | Common base of several apps, copied as it is: see its `README.md`. `createBase`, `wireBase` (its two dialogs), rules of colors and versions |
+| `src/setup.js` | `startBase({oldLang, onChange}) → base`, `REPO`; `GREYS`, the variables that follow the background |
 | `src/store.js` | `createStore(files, options) → {load, save, flush}`, `serialize`, `deserialize`, `localDay`, `DATA`, `BACKUPS`, `KEEP` |
-| `src/i18n.js` | `t(key, …)`, `setLang`, `getLang`, `systemLang`, `LANGS` |
+| `src/i18n.js` | `TEXTS`, `t(key, …)` (also the texts of the base), `setLang`, `getLang` |
 | `src/examples.js` | `exampleData(lang)` |
-| `src/io.js` | `files`, `saveCopy`, `openCopy`, `onClose`, `IS_TAURI` |
+| `src/io.js` | `files`, `saveCopy`, `openCopy`, `onClose`, `appVersion`, `openUrl`, `IS_TAURI` |
 
 ## UI
 | Module | Exports |
@@ -60,11 +63,12 @@ Patterns:
 - A place where tasks can be dropped = an element with `data-board` and `data-column` that matches `COLUMN` in `canvas.js`.
 - An input to add things one after another: `adder` in `boards.js`. Its text survives `render()` through its id and the class `add`.
 - Help: the rows of `help` in `i18n.js`, `[gesture, result]`. A new gesture adds its row.
-- Fixed texts of `index.html`: `data-t="key"`, and `data-title="key"` for tooltips.
+- Fixed texts of `index.html`: `data-t`, `data-t-title` and `data-t-aria-label`, written by `base.localize()`.
+- `--accent` / `--on-accent` for what is selected, focused or pressed. A new grey is a variable of `:root` and one more name in `GREYS`.
 - Colors by meaning: `--done`, `--doing`, `--block`, `--wait`, `--link`, `--mark`, `--notes*`.
 
 ## Scripts and tests
 - `scripts/dev-server.mjs` (`npm run dev`), `scripts/icon.mjs` (icons from `icon.svg`), `scripts/notices.mjs` (licenses for the zip).
-- `tests/*.test.mjs`: model, layout, store, texts and history.
-- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `tab(name)`, `drag`, `link`, `linkBoard`, `menu`, `saved`.
+- `tests/*.test.mjs`: model, layout, store, texts and history, and the common base with the greys of the app.
+- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `tab(name)`, `drag`, `link`, `linkBoard`, `menu`, `saved`, `language`. A fake GitHub answers with `__latest`.
   `run.mjs` = scenarios, `images.mjs` = README images.

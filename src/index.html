@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BoardWeave</title>
+<link rel="stylesheet" href="common/common.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,10 +12,11 @@
   <div class="tabs" id="streams"></div>
   <button id="now" aria-pressed="false"></button>
   <span class="space"></span>
-  <button id="arrange" data-t="arrange" data-title="arrangeTip"></button>
-  <button id="undo" data-t="undo" data-title="undoTip"></button>
-  <div class="tabs" id="langs" role="group" data-title="language"></div>
-  <button id="more" class="small" data-title="more">⋯</button>
+  <button id="arrange" data-t="arrange" data-t-title="arrangeTip"></button>
+  <button id="undo" data-t="undo" data-t-title="undoTip"></button>
+  <button id="update" hidden></button>
+  <button id="settings" data-t="base.settings"></button>
+  <button id="more" class="small" data-t-title="more" data-t-aria-label="more">⋯</button>
 </header>
 <main>
   <div id="canvas"><div id="world"><div id="boards"></div><svg id="lines"></svg></div><div id="area" hidden></div></div>
@@ -24,9 +26,9 @@
   </div>
   <p id="empty" data-t="empty" hidden></p>
   <footer>
-    <button id="zoomOut" data-title="zoomOut">−</button>
+    <button id="zoomOut" data-t-title="zoomOut" data-t-aria-label="zoomOut">−</button>
     <button id="fit" data-t="fit"></button>
-    <button id="zoomIn" data-title="zoomIn">+</button>
+    <button id="zoomIn" data-t-title="zoomIn" data-t-aria-label="zoomIn">+</button>
   </footer>
   <div id="list" hidden></div>
   <div id="toast" role="status" hidden></div>

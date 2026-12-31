@@ -7,6 +7,7 @@ index.html ─ app.js ──┬─ model.js     data, graph of links, edits     
                       ├─ examples.js  first-run content                  (pure)
                       ├─ i18n.js      texts in English and Spanish
                       ├─ store.js     one file, backups, repair   ← files (io.js, or a fake in tests)
+                      ├─ setup.js     joins common/ (settings, colors, new versions) with this app
                       ├─ io.js        Tauri or browser
                       └─ ui/  canvas.js  view, hover lines, dragging
                               boards.js  boards, tasks, subtasks
@@ -47,4 +48,8 @@ tab of its workstream when it is not on the canvas. Tabs are out of the canvas, 
 
 ## Files
 `BoardWeave_data/` next to the exe, or `%APPDATA%\BoardWeave` when that folder is not writable:
-`boards.json` (data and settings), `backups/boards-YYYY-MM-DD.json`, `boards-damaged-*.json`, `webview/`, `instance.lock`.
+`boards.json` (data), `backups/boards-YYYY-MM-DD.json`, `boards-damaged-*.json`, `webview/` (also the settings), `instance.lock`.
+
+## Network
+Only `common/base.js` connects, to `api.github.com`, for the number of the last release. The `csp` allows nothing else, and `open_url`
+opens only pages of this repository.
