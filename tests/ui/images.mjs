@@ -23,8 +23,8 @@ const demo = newStream('Demo', {
   boards: [
     board('Level', 0, 0, [T('enemies', 'Enemies', { subs: [U('harbor', 'Harbor'), U('cave', 'Cave')] })]),
     board('Art', 0, 210, [T('logo', 'Logo'), T('cover', 'Cover')]),
-    board('Store page', 480, 85, [T('trailer', 'Trailer'), T('publish', 'Publish')]),
-    board('Release', 960, 85, [T('demo', 'Demo'), T('party', 'Party')]),
+    board('Store page', 530, 85, [T('trailer', 'Trailer'), T('publish', 'Publish')]),
+    board('Release', 1060, 85, [T('demo', 'Demo'), T('party', 'Party')]),
   ],
   links: [['logo', 'cover'], ['cover', 'publish'], ['trailer', 'publish'], ['publish', 'demo'], ['demo', 'party']],
 });

@@ -47,6 +47,7 @@ export async function app(files = {}, { width = 1400, height = 800, scale = 1, l
     saved: async () => { await page.evaluate(() => window.__close({ preventDefault() {} })); return JSON.parse(await page.disk('boards.json')); },
     /** A task or subtask by its text, and a board by its title. */
     item: (text) => page.locator('.task, .sub').filter({ has: page.locator(':scope > .row > .text, :scope > .text').getByText(text, { exact: true }) }),
+    tab: (name) => page.locator('.stream').filter({ hasText: name }),
     board: (title) => page.locator('.board').filter({ has: page.locator('h2').getByText(title, { exact: true }) }),
     is: (item, cls) => item.evaluate((n, c) => n.classList.contains(c), cls),
     async middle(l) { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; },
@@ -61,8 +62,10 @@ export async function app(files = {}, { width = 1400, height = 800, scale = 1, l
       await page.drag(await page.middle(head.locator('.dot')), Array.isArray(to) ? to : await page.middle(to));
     },
     async link(a, b) {
-      await a.locator('.text').first().hover();
-      await page.drag(await page.middle(a.locator('> .dot')), await page.middle(b.locator('.text').first()));
+      // From the dot of an item, a tab or a board, to the text of an item or the middle of anything else
+      const dot = a.locator('> .dot, > .head > .dot'), text = b.locator('.text').first();
+      await a.locator('.text, h2').or(a).first().hover();
+      await page.drag(await page.middle(dot), await page.middle(await text.count() ? text : b));
     },
     menu: async (button, ...labels) => { await button.click(); for (const l of labels) await page.locator('#menu').getByRole('button', { name: l, exact: true }).click(); },
     toast: () => page.locator('#toast').textContent(),

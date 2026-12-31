@@ -67,5 +67,21 @@ The board turns red and has the padlock. Its tasks keep their own state, so what
 and are not in "Now".
 
 **D-019 · A board that changes workstream leaves its outside links behind**
+_Superseded by D-020._
 Links belong to a workstream, because lines, "Now" and "Arrange" work on one canvas. The app says how many were removed, and undo brings
 everything back. The view stays where it was, to be able to move several boards in a row.
+
+**D-020 · One list of links for all the data**
+Once a workstream can block and be blocked, a loop can go through several of them, so the graph has to see everything. With one list,
+links between things of different workstreams come for free, and a board keeps its links when it moves. Their lines go to the tab of the
+other workstream. Rejected: a second list only for workstreams, with two ways to look for loops.
+
+**D-021 · The mark of where things land is out of the flow**
+A bar over the gap instead of an empty space: nothing moves under the mouse while dragging, so the target does not jump.
+
+**D-022 · Notes on opening are copies to read, in a layer over the app**
+Each board of notes decides if it shows, whatever its workstream. They are closed with one key or click. Rejected: moving the view to the
+board, which shows only one and changes the workstream that was open.
+
+**D-023 · Colors are a tint**
+Eight tints mixed with the background, so texts, padlocks and states are still readable. Red is not one of them: it means blocked.

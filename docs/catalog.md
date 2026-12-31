@@ -27,10 +27,10 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 |---|---|
 | `newStream`, `newBoard`, `newTask`, `newSub`, `uid` | Create |
 | `COLUMNS`, `columnsOf(board)`, `columnOf(task)`, `idsOf(task)` | `done`, `todo`, `doing`; ids of a task and its subtasks. `columnsOf` is `['notes']` in a board of notes |
-| `graph(stream)` | `item`, `any`, `name`, `done`, `taskOf`, `boardOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
-| `freed(before, stream, changed)` | What a change unblocked |
-| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard`, `moveBoard`, `setKind` | Edits in place. `moveTask` also moves to and from `ideas`. `moveTask` and `moveBoard` return how many links were lost |
-| `normalize(raw)`, `copyStream(stream)`, `VERSION` | Files |
+| `graph(data, stream)` | `item`, `any`, `name`, `done`, `taskOf`, `boardOf`, `streamOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
+| `freed(before, data, changed)` | What a change unblocked |
+| `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard`, `moveBoard`, `moveSub`, `moveStream`, `removeStream`, `setKind`, `addData` | Edits in place. `moveTask` also moves to and from `ideas`. `moveTask`, `moveSub` and `moveBoard` return how many links were lost. `addData` adds other data with new ids |
+| `normalize(raw)`, `VERSION`, `COLORS` | Files |
 
 ## Layout (`src/layout.js`) – pure
 `settle(boxes)` · `arrange(boxes, edges) → Map id → {x, y}` · `fitView(boxes, W, H)` · `zoomView(view, factor, cx, cy)` · `MIN_ZOOM`, `MAX_ZOOM`.
@@ -41,7 +41,7 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 | `src/history.js` | `createHistory(limit) → {push, undo, redo, canUndo}` |
 | `src/store.js` | `createStore(files, options) → {load, save, flush}`, `serialize`, `deserialize`, `localDay`, `DATA`, `BACKUPS`, `KEEP` |
 | `src/i18n.js` | `t(key, …)`, `setLang`, `getLang`, `systemLang`, `LANGS` |
-| `src/examples.js` | `exampleStreams(lang)` |
+| `src/examples.js` | `exampleData(lang)` |
 | `src/io.js` | `files`, `saveCopy`, `openCopy`, `onClose`, `IS_TAURI` |
 
 ## UI
@@ -49,14 +49,14 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 |---|---|
 | `src/ui/dom.js` | `$`, `h(spec, props, …)`, `svg`, `icon(name)`, `toast(msg, err)`, `editInPlace(node, value, label, done)`, `afterPress(fn)` |
 | `src/ui/popups.js` | `openMenu(anchor, items)`, `askText(anchor, label, value, save)`, `askTexts(anchor, label, add)` (one after another), `showTip(anchor, text)`, `closePopups` |
-| `src/ui/lines.js` | `boxOf`, `curve`, `connect` |
+| `src/ui/lines.js` | `boxOf`, `curve`, `connect`, `toPoint` |
 | `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks`, `columnName(board, column)` |
 | `src/ui/now.js` | `drawNow` |
-| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, reset, reveal, flash, slide}`, `boardElement(id)` |
+| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, together, reset, reveal, flash, slide}`, `boardElement(id)` |
 
 Patterns:
 - `change(edit)` in `app.js` for every edit; `freeing(item, edit)` when it may unblock something.
-- A new kind of drag = one entry in `kinds` of `canvas.js` (`start`, `move`, `drop`, `end`, `edits`).
+- A new kind of drag = one entry in `kinds` of `canvas.js` (`start`, `move`, `drop`, `end`, `click`, `edits`). `ghostOf(text)` follows the mouse, and `mark(box, next, last)` shows where it lands.
 - A place where tasks can be dropped = an element with `data-board` and `data-column` that matches `COLUMN` in `canvas.js`.
 - An input to add things one after another: `adder` in `boards.js`. Its text survives `render()` through its id and the class `add`.
 - Help: the rows of `help` in `i18n.js`, `[gesture, result]`. A new gesture adds its row.
@@ -66,5 +66,5 @@ Patterns:
 ## Scripts and tests
 - `scripts/dev-server.mjs` (`npm run dev`), `scripts/icon.mjs` (icons from `icon.svg`), `scripts/notices.mjs` (licenses for the zip).
 - `tests/*.test.mjs`: model, layout, store, texts and history.
-- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `drag`, `link`, `linkBoard`, `menu`, `saved`.
+- `tests/ui/app.mjs`: the app in Chromium with files in memory, with `item(text)`, `board(title)`, `tab(name)`, `drag`, `link`, `linkBoard`, `menu`, `saved`.
   `run.mjs` = scenarios, `images.mjs` = README images.

@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { app, close } from './app.mjs';
 import { serialize } from '../../src/store.js';
-import { exampleStreams } from '../../src/examples.js';
+import { exampleData } from '../../src/examples.js';
 import { newBoard, newStream, newTask } from '../../src/model.js';
 
 const shots = process.argv[2], only = process.env.ONLY ?? '';
-const file = (streams, settings = {}) => ({ 'boards.json': serialize({ version: 1, cur: 0, streams }, settings) });
+const saved = (data) => ({ 'boards.json': serialize(data, {}) }), file = (streams) => saved({ version: 1, cur: 0, streams, links: [] });
 const overlaps = (p) => p.evaluate(() => {
   const r = [...document.querySelectorAll('.board')].map((e) => e.getBoundingClientRect());
   return r.some((a, i) => r.slice(i + 1).some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
@@ -102,7 +102,12 @@ const all = [
   }],
   ['move a board to another workstream', {}, async (p) => {
     await p.menu(p.board('Art').locator('.head .more'), 'Move to another workstream…', 'Home');
-    assert.match(await p.toast(), /^Board moved to Home\. 3 links/);
+    assert.match(await p.toast(), /^Board moved to Home\.$/);
+    assert.ok(await p.is(p.item('Publish the page'), 'locked'), 'its links go with it');
+    await p.item('Publish the page').locator('.text').hover();
+    assert.ok(await p.is(p.tab('Home'), 'related'));
+    if (shots) await p.screenshot({ path: shots + '/moved.png' });
+    await p.menu(p.item('Publish the page').locator('.badge'), 'Stop waiting for: Store cover (Home)');
     assert.equal(await p.locator('.board').count(), 4);
     await p.locator('#streams').getByText('Home').click();
     assert.equal(await p.board('Art').count(), 1);
@@ -115,6 +120,97 @@ const all = [
     await p.keyboard.press('Control+z');
     assert.equal(await p.locator('#streams [aria-pressed]').count(), 2);
     assert.equal(await p.board('Art').count(), 1);
+  }],
+  ['workstreams block and are blocked', {}, async (p) => {
+    const home = p.tab('Home');
+    await p.link(p.item('Cave'), home);
+    assert.ok(await p.is(home, 'locked'));
+    await home.hover();
+    assert.equal(await p.locator('#tip').textContent(), 'Waiting for: Cave');
+    await p.item('Cave').locator('.text').hover();
+    assert.equal(await lines(p), 2);
+    if (shots) await p.screenshot({ path: shots + '/streams.png' });
+    await home.click();
+    assert.equal(await p.locator('#now').textContent(), 'Now (0)');
+    // From a tab: to another tab, which would be a loop, and to a board
+    await p.link(home, p.tab('Small game'));
+    assert.match(await p.toast(), /loop/);
+    await p.tab('Small game').click();
+    await p.link(home, p.board('Demo').locator('h2'));
+    assert.ok(await p.is(p.board('Demo'), 'locked'));
+    await p.item('Cave').locator('.check').click();
+    assert.match(await p.toast(), /Unblocked: .*Home/);
+    assert.ok(!await p.is(home, 'locked'));
+    await p.link(p.board('Art'), home);
+    await home.locator('.badge').click();
+    await p.locator('#menu').getByText('Stop waiting for: Art').click();
+    assert.ok(!await p.is(home, 'locked'));
+    assert.ok(await p.is(p.tab('Small game'), 'stream') && await p.board('Demo').count() === 1, 'the padlock does not open the tab');
+  }],
+  ['order of workstreams and subtasks, with a mark of the place', {}, async (p) => {
+    const names = () => p.locator('.stream').allTextContents(), subs = () => p.item('Place the enemies').locator('.sub .text').allTextContents();
+    const home = await p.middle(p.tab('Home')), game = await p.middle(p.tab('Small game'));
+    await p.drag(home, [game[0] - 20, game[1]], { drop: false });
+    assert.ok(await p.locator('#streams .bar').isVisible());
+    if (shots) await p.screenshot({ path: shots + '/tabs.png' });
+    await p.mouse.up();
+    assert.deepEqual(await names(), ['Home', 'Small game']);
+    assert.equal(await p.locator('.stream[aria-pressed=true]').textContent(), 'Small game', 'dragging does not open');
+    const cave = await p.middle(p.item('Cave').locator('.text')), harbor = await p.item('Harbor').boundingBox();
+    await p.drag(cave, [cave[0], harbor.y + 2], { drop: false });
+    assert.ok(await p.locator('.subs .bar').isVisible());
+    if (shots) await p.screenshot({ path: shots + '/subs.png' });
+    await p.mouse.up();
+    assert.deepEqual(await subs(), ['Cave', 'Harbor', 'Lighthouse']);
+    await p.drag(await p.middle(p.item('Cave').locator('.text')), await p.middle(p.item('Main menu').locator('.text')));
+    assert.deepEqual([await subs(), await p.item('Main menu').locator('.sub .text').allTextContents()], [['Harbor', 'Lighthouse'], ['Cave']]);
+  }],
+  ['a mark shows where a task will land', {}, async (p) => {
+    const store = p.board('Store page').locator('.column.todo'), first = await p.item('Write the description').boundingBox();
+    const texts = () => store.locator('.text').allTextContents();
+    await p.drag(await p.middle(p.item('Publish the page').locator('.text')), [first.x + 60, first.y + 4], { drop: false });
+    const bar = await store.locator('.bar').boundingBox();
+    assert.ok(Math.abs(bar.y - first.y) < 8);
+    if (shots) await p.screenshot({ path: shots + '/bar.png' });
+    await p.mouse.up();
+    assert.deepEqual(await texts(), ['Publish the page', 'Write the description', 'Record the trailer']);
+    assert.equal(await p.locator('.bar').count(), 0);
+    await p.drag(await p.middle(p.item('Main menu').locator('.text')), await p.middle(p.board('Art').locator('.column.done')), { drop: false });
+    assert.ok(await p.board('Art').locator('.column.done .bar').isVisible(), 'also in an empty column');
+    await p.keyboard.press('Escape'); await p.mouse.up();
+    assert.equal(await p.locator('.bar').count(), 0);
+  }],
+  ['Shift selects several boards, that move together', {}, async (p) => {
+    const at = async (n) => { const b = await p.board(n).boundingBox(); return [Math.round(b.x), Math.round(b.y)]; };
+    const level = await p.board('Level 1').boundingBox(), before = { level: await at('Level 1'), art: await at('Art'), demo: await at('Demo') };
+    await p.keyboard.down('Shift');
+    await p.drag([level.x + level.width + 12, level.y - 30], [level.x + 60, 560], { drop: false });
+    if (shots) await p.screenshot({ path: shots + '/select.png' });
+    await p.mouse.up(); await p.keyboard.up('Shift');
+    assert.equal(await p.locator('.board.selected').count(), 2);
+    const head = await p.middle(p.board('Art').locator('h2'));
+    await p.drag(head, [head[0] + 5, head[1] + 60]);
+    assert.deepEqual([await at('Level 1'), await at('Art')], [before.level, before.art].map(([x, y]) => [x + 5, y + 60]));
+    assert.deepEqual(await at('Demo'), before.demo);
+    await p.menu(p.board('Art').locator('.head .more'), 'Color…', 'Teal');
+    assert.equal(await p.locator('.board[data-color=teal]').count(), 2);
+    await p.keyboard.down('Shift'); await p.board('Demo').locator('h2').click(); await p.keyboard.up('Shift');
+    assert.equal(await p.locator('.board.selected').count(), 3);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.board.selected').count(), 0);
+    await p.menu(p.board('Remember').locator('.head .more'), 'Color…', 'Pink');
+    if (shots) await p.screenshot({ path: shots + '/colors.png' });
+    assert.deepEqual((await p.saved()).streams[0].boards.map((b) => b.color), ['teal', 'teal', '', '', 'pink']);
+  }],
+  ['notes shown on opening', saved((() => { const d = exampleData('en'); d.cur = 1; d.streams[0].boards.at(-1).opens = true; return d; })()), async (p) => {
+    const box = p.locator('#opening');
+    assert.match(await box.textContent(), /Remember.*20 minutes/s);
+    if (shots) await p.screenshot({ path: shots + '/opening.png' });
+    await p.keyboard.press('Escape');
+    assert.ok(await box.isHidden());
+    await p.tab('Small game').click();
+    await p.menu(p.board('Remember').locator('.head .more'), 'Do not show when the app opens');
+    assert.equal((await p.saved()).streams[0].boards.at(-1).opens, false);
   }],
   ['waiting for someone has its own look', {}, async (p) => {
     const menu = p.item('Main menu');
@@ -219,7 +315,7 @@ const all = [
     assert.ok((await level.locator('.ideas').boundingBox()).x > 0, 'it can be seen even when the board was next to the edge');
     await p.keyboard.type('Rain'); await p.keyboard.press('Enter');
     assert.equal(await idea('Rain').count(), 1);
-    assert.equal((await p.saved()).streams[0].boards[2].x, 600, 'no other board moves');
+    assert.equal((await p.saved()).streams[0].boards[2].x, 660, 'no other board moves');
     if (shots) await p.screenshot({ path: shots + '/ideas.png' });
     const ready = await p.locator('#now').textContent();
     await p.drag(await p.middle(idea('Rain').locator('.text')), await p.middle(level.locator('.column.todo h3')));
@@ -335,11 +431,11 @@ const all = [
     await p.menu(p.locator('#more'), 'Add workstreams from a copy…');
     await p.locator('#toast.err').waitFor();
   }],
-  ['a damaged file opens the last backup', { 'boards.json': '{"version":', 'backups/boards-2026-01-01.json': file(exampleStreams('en'))['boards.json'] }, async (p) => {
+  ['a damaged file opens the last backup', { 'boards.json': '{"version":', 'backups/boards-2026-01-01.json': saved(exampleData('en'))['boards.json'] }, async (p) => {
     assert.match(await p.toast(), /damaged/);
     assert.equal(await p.locator('.board').count(), 5);
   }],
-  ['a file that cannot be read is never replaced', { ...file(exampleStreams('en')), __locked: '1' }, async (p) => {
+  ['a file that cannot be read is never replaced', { ...saved(exampleData('en')), __locked: '1' }, async (p) => {
     assert.match(await p.toast(), /Could not read the file: file in use/);
     const before = await p.disk('boards.json');
     await p.item('Cave').locator('.check').click();

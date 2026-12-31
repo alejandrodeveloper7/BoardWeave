@@ -1,15 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as m from '../src/model.js';
-import { exampleStreams } from '../src/examples.js';
+import { exampleData } from '../src/examples.js';
 
 const T = (id, more = {}) => ({ ...m.newTask(id), id, ...more });
 const sub = (id, done = false) => ({ id, text: id, done });
-/** Two boards: A with a (subs a1, a2) and b; B with c and d. */
-const make = (links = []) => m.newStream('s', { links, boards: [
-  { ...m.newBoard('A'), id: 'A', tasks: [T('a', { subs: [sub('a1'), sub('a2')] }), T('b')] },
-  { ...m.newBoard('B'), id: 'B', tasks: [T('c'), T('d')] },
-] });
+/** Data with one stream S and two boards: A with a (subs a1, a2) and b; B with c and d. `boards` is a shortcut to them. */
+const make = (links = []) => {
+  const data = { version: 1, cur: 0, links, streams: [{ ...m.newStream('S'), id: 'S', boards: [
+    { ...m.newBoard('A'), id: 'A', tasks: [T('a', { subs: [sub('a1'), sub('a2')] }), T('b')] },
+    { ...m.newBoard('B'), id: 'B', tasks: [T('c'), T('d')] },
+  ] }] };
+  return Object.defineProperty(data, 'boards', { get: () => data.streams[0].boards });
+};
+/** The same with a second stream Z: board Y with y and z. */
+const two = (links) => {
+  const data = make(links);
+  data.streams.push({ ...m.newStream('Z'), id: 'Z', boards: [{ ...m.newBoard('Y', 100, 50), id: 'Y', tasks: [T('y'), T('z')] }] });
+  return data;
+};
 
 test('a link blocks until its source is done', () => {
   const s = make([['b', 'c']]);
@@ -142,21 +151,61 @@ test('moving a task to another board removes the links that no longer fit', () =
   assert.equal(m.moveTask(r, 'c', 'B', 'todo'), 0);
 });
 
-test('a board moves to another stream with the links inside it', () => {
-  const s = make([['a1', 'b'], ['b', 'c'], ['A', 'B']]), to = make();
-  to.boards.forEach((b) => { b.id += 2; b.x = 100; });
-  assert.equal(m.moveBoard(s, s.boards[0], to), 2);
-  assert.deepEqual([s.boards.length, s.links, to.links, to.boards.length, to.boards[2].x], [1, [], [['a1', 'b']], 3, 100]);
+test('a board moves to another stream with its links', () => {
+  const s = two([['a1', 'b'], ['b', 'c'], ['A', 'y']]);
+  assert.equal(m.moveBoard(s, s.boards[0], s.streams[1]), 0);
+  assert.deepEqual([s.boards.length, s.links.length, s.streams[1].boards.length], [1, 3, 2]);
+  assert.deepEqual([s.streams[1].boards[1].x, s.streams[1].boards[1].y], [100, 50]);
+  const r = two([['b', 'Z'], ['a', 'c']]);
+  assert.equal(m.moveBoard(r, r.boards[0], r.streams[1]), 1, 'b would block the stream it is in');
+  assert.deepEqual(r.links, [['a', 'c']]);
   const fresh = m.newStream('new');
-  m.moveBoard(s, s.boards[0], fresh);
-  assert.deepEqual([s.boards.length, fresh.boards[0].x, fresh.boards[0].y], [0, 0, 0]);
+  r.streams.push(fresh);
+  m.moveBoard(r, r.boards[0], fresh);
+  assert.deepEqual([r.boards.length, fresh.boards[0].x, fresh.boards[0].y], [0, 0, 0]);
 });
 
-test('board links are kept in files and copies, not in notes', () => {
-  const s = make([['A', 'B']]);
-  assert.deepEqual(m.normalize({ version: 1, cur: 0, streams: [s] }).streams[0].links, [['A', 'B']]);
-  const c = m.copyStream(s);
-  assert.deepEqual(c.links, [c.boards.map((b) => b.id)]);
+test('streams block and are blocked, by anything', () => {
+  const s = two([['b', 'Z'], ['Z', 'c']]);
+  let g = m.graph(s);
+  assert.ok(g.locked(g.any('Z')) && g.locked(g.item('c')));
+  assert.ok(!g.locked(g.item('y')) && g.blocked(g.item('y')), 'held back by its stream only');
+  assert.equal(m.graph(s, s.streams[1]).readyCount(), 0);
+  assert.equal(g.refusal('c', 'b'), 'loop', 'b, then Z, then c');
+  assert.equal(g.refusal('y', 'Z'), 'own');
+  assert.equal(g.refusal('Z', 'S'), 'loop', 'Z waits for something in S');
+  assert.equal(m.graph(two()).refusal('S', 'Z'), null);
+  const before = g.blockedIds();
+  m.setDone(g.item('b'), true);
+  assert.deepEqual(m.freed(before, s, g.item('b')).map((x) => x.id), ['Z']);
+  for (const id of ['y', 'z']) m.setDone(g.item(id), true);
+  g = m.graph(s);
+  assert.ok(g.done(g.any('Z')) && !g.locked(g.item('c')));
+  m.removeStream(s, s.streams[1]);
+  assert.deepEqual([s.links, s.streams.length], [[], 1]);
+});
+
+test('order of streams and subtasks', () => {
+  const s = two([['a1', 'c']]);
+  m.moveStream(s, 'Z', 'S');
+  assert.deepEqual([s.streams.map((x) => x.id), s.cur], [['Z', 'S'], 1]);
+  m.moveStream(s, 'Z');
+  assert.deepEqual([s.streams.map((x) => x.id), s.cur], [['S', 'Z'], 0]);
+  const subs = (id) => m.graph(s).item(id).subs.map((x) => x.id);
+  assert.equal(m.moveSub(s, 'a2', 'a', 'a1'), 0);
+  assert.deepEqual(subs('a'), ['a2', 'a1']);
+  assert.equal(m.moveSub(s, 'a1', 'd'), 0);
+  assert.deepEqual([subs('a'), subs('d')], [['a2'], ['a1']]);
+  assert.equal(m.moveSub(s, 'a1', 'c'), 1, 'it blocked the task it is in now');
+});
+
+test('links of files until 0.3, copies, and notes', () => {
+  const s = make([['A', 'B']]), { links, ...old } = structuredClone(s);
+  old.streams[0].links = links;
+  const read = m.normalize(old);
+  assert.deepEqual([read.links, read.streams[0].links], [[['A', 'B']], undefined]);
+  m.addData(read, s);
+  assert.deepEqual(read.links[1], read.streams[1].boards.map((b) => b.id));
   s.boards[1].tasks = [];
   m.setKind(s, s.boards[1], 'notes');
   assert.deepEqual(s.links, []);
@@ -176,7 +225,7 @@ test('ideas are apart: they do not count until they move to a column', () => {
 });
 
 test('files of 0.1 open, and notes never hide tasks', () => {
-  const { kind, names, ideas, text, ...old } = m.newBoard('Old', 0, 0, { tasks: [T('x')] });
+  const { kind, names, ideas, text, color, opens, ...old } = m.newBoard('Old', 0, 0, { tasks: [T('x')] });
   const [b] = m.normalize({ version: 1, cur: 0, streams: [{ boards: [old] }] }).streams[0].boards;
   assert.deepEqual([b.kind, b.names, b.ideas, b.text, b.tasks.length], ['tasks', {}, [], '', 1]);
   const [c] = m.normalize({ version: 1, cur: 0, streams: [{ boards: [{ ...old, kind: 'notes', names: { done: 'Ready', doing: 3, other: 'x' } }] }] }).streams[0].boards;
@@ -186,26 +235,27 @@ test('files of 0.1 open, and notes never hide tasks', () => {
 test('normalize repairs what it can and refuses what is not ours', () => {
   for (const bad of [null, 3, {}, { version: 1 }, { version: 1, streams: [] }, { streams: [{}] }]) assert.equal(m.normalize(bad), null);
   const s = make([['a1', 'c']]);
-  assert.deepEqual(m.normalize({ version: 1, cur: 0, streams: [s] }), { version: 1, cur: 0, streams: [s] }, 'good data stays the same');
+  assert.deepEqual(m.normalize(s), s, 'good data stays the same');
   const odd = m.normalize({ version: 1, cur: 9, streams: [{ name: 5, links: [['x', 'y'], ['p', 'q'], ['q', 'p'], 7], boards: [null, { x: 'no', widths: { todo: -3, doing: 200 }, tasks: [{ id: 'p', text: 'P', done: 1, doing: 1 }, { id: 'q' }, { id: 'q', text: 'twin' }] }] }] });
   const [b] = odd.streams[0].boards;
   assert.equal(odd.cur, 0);
-  assert.deepEqual(odd.streams[0].links, [['p', 'q']], 'no missing items, no loops');
+  assert.deepEqual(odd.links, [['p', 'q']], 'no missing items, no loops');
   assert.deepEqual(b.widths, { doing: 200 });
   assert.equal(new Set(b.tasks.map((t) => t.id)).size, 3);
   assert.ok(b.tasks[0].done && !b.tasks[0].doing);
 });
 
-test('a copied stream has its own ids and the same links', () => {
-  const s = exampleStreams('en')[0], c = m.copyStream(s), names = (x) => { const g = m.graph(x); return x.links.map((l) => l.map((id) => g.item(id).text)); };
-  assert.deepEqual(names(c), names(s));
-  const ids = (x) => x.boards.flatMap((b) => [b.id, ...[...b.tasks, ...b.ideas].flatMap(m.idsOf)]);
-  assert.equal(new Set([...ids(s), ...ids(c)]).size, ids(s).length * 2);
+test('added data has its own ids and the same links', () => {
+  const s = exampleData('en'), all = exampleData('en'), names = (x) => { const g = m.graph(x); return x.links.map((l) => l.map(g.name)); };
+  m.addData(all, s);
+  assert.deepEqual(names(all), [...names(s), ...names(s)]);
+  const ids = all.streams.flatMap((x) => [x.id, ...x.boards.flatMap((b) => [b.id, ...[...b.tasks, ...b.ideas].flatMap(m.idsOf)])]);
+  assert.equal(new Set(ids).size, ids.length);
 });
 
 test('the examples are valid, without loops, and equal in both languages', () => {
-  const [en, es] = ['en', 'es'].map(exampleStreams);
-  for (const list of [en, es]) assert.deepEqual(m.normalize({ version: 1, cur: 0, streams: list }).streams, list);
-  assert.deepEqual(en.map((s) => s.links.length), es.map((s) => s.links.length));
-  assert.ok(en.every((s) => m.graph(s).readyCount() > 0));
+  const [en, es] = ['en', 'es'].map(exampleData);
+  for (const data of [en, es]) assert.deepEqual(m.normalize(data), data);
+  assert.equal(en.links.length, es.links.length);
+  assert.ok(en.streams.every((s) => m.graph(en, s).readyCount() > 0));
 });
