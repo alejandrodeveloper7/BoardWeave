@@ -85,3 +85,19 @@ board, which shows only one and changes the workstream that was open.
 
 **D-023 · Colors are a tint**
 Eight tints mixed with the background, so texts, padlocks and states are still readable. Red is not one of them: it means blocked.
+
+**D-024 · MIT with the Commons Clause**
+The code can be read, used at work and changed, but the app cannot be sold. The plain MIT License was replaced because it allows
+reselling it. Write "source available", never "open source".
+
+**D-025 · Common base as a copied folder**
+Settings, languages, colors and the notice of new versions are the same in several apps. `src/common/` is copied unchanged and has a
+version number. A package or a submodule was rejected: the apps have no build step, and one repository should be enough to build.
+
+**D-026 · Settings are kept apart from the boards**
+The base keeps them in the storage of the webview, inside the data folder. The language that `boards.json` had until 0.4 is read once.
+Copies of the boards carry no settings.
+
+**D-027 · Links stay lilac**
+The accent marks what is selected, focused or pressed. The lines and dots of links keep their color: next to red, blue, yellow and
+green, an accent of the same tone would look like a state.

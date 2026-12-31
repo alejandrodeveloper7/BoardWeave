@@ -44,6 +44,13 @@ export async function openCopy() {
   });
 }
 
+export const appVersion = async () => (IS_TAURI ? T.app.getVersion() : '');
+/** Open a page of this app's repository in the browser. */
+export async function openUrl(url) {
+  if (IS_TAURI) return inv('open_url', { url });
+  window.open(url, '_blank', 'noopener');
+}
+
 /** Run `save` before the window closes. */
 export function onClose(save) {
   if (!IS_TAURI) { window.addEventListener('pagehide', save); return; }

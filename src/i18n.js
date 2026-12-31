@@ -1,11 +1,12 @@
 // Every text of the interface, in English and Spanish. Both languages must have the same keys (tests check it).
-export const LANGS = ['en', 'es'];
+import { TEXTS as BASE } from './common/texts.js';
+import { LANGS, textIn } from './common/core.js';
 
-const TEXTS = {
+export const TEXTS = {
   en: {
     now: (n) => `Now (${n})`, backToBoards: 'Back to boards',
     arrange: 'Arrange', arrangeTip: 'Place the boards from left to right, following their links',
-    undo: 'Undo', undoTip: 'Undo (Ctrl+Z). Redo with Ctrl+Y', language: 'Language', more: 'More options',
+    undo: 'Undo', undoTip: 'Undo (Ctrl+Z). Redo with Ctrl+Y', more: 'More options',
     saveCopy: 'Save a copy…', addCopy: 'Add workstreams from a copy…', addExamples: 'Add the examples',
     helpTitle: 'How it works',
     help: [
@@ -36,6 +37,7 @@ const TEXTS = {
     dotTip: 'Drag onto whatever has to wait for this',
     markDone: (x) => `Mark as done: ${x}`, markOpen: (x) => `Mark as not done: ${x}`, editText: 'Edit text',
     comment: 'Comment', addComment: 'Add comment', editComment: 'Edit comment',
+    'base.keepData': (folder) => `Your boards and settings are in the "${folder}" folder, next to the app. Leave it where it is.`, // instead of the text of the common base
     save: 'Save', cancel: 'Cancel', remove: 'Remove', add: 'Add', close: 'Close',
 
     ideas: 'Ideas', showIdeas: 'Ideas for this board', hideIdeas: 'Hide the ideas', ideasOf: (b, n) => `Ideas of ${b}: ${n}`,
@@ -69,7 +71,7 @@ const TEXTS = {
   es: {
     now: (n) => `Ahora (${n})`, backToBoards: 'Volver a los tablones',
     arrange: 'Ordenar', arrangeTip: 'Coloca los tablones de izquierda a derecha según sus enlaces',
-    undo: 'Deshacer', undoTip: 'Deshacer (Ctrl+Z). Rehacer con Ctrl+Y', language: 'Idioma', more: 'Más opciones',
+    undo: 'Deshacer', undoTip: 'Deshacer (Ctrl+Z). Rehacer con Ctrl+Y', more: 'Más opciones',
     saveCopy: 'Guardar una copia…', addCopy: 'Añadir frentes de una copia…', addExamples: 'Añadir los ejemplos',
     helpTitle: 'Cómo funciona',
     help: [
@@ -100,6 +102,7 @@ const TEXTS = {
     dotTip: 'Arrastra hasta lo que tiene que esperar a esto',
     markDone: (x) => `Marcar como hecha: ${x}`, markOpen: (x) => `Marcar como no hecha: ${x}`, editText: 'Editar texto',
     comment: 'Comentario', addComment: 'Añadir comentario', editComment: 'Editar comentario',
+    'base.keepData': (folder) => `Tus tablones y tus ajustes están en la carpeta "${folder}", junto a la app. Déjala donde está.`,
     save: 'Guardar', cancel: 'Cancelar', remove: 'Quitar', add: 'Añadir', close: 'Cerrar',
 
     ideas: 'Ideas', showIdeas: 'Ideas para este tablón', hideIdeas: 'Ocultar las ideas', ideasOf: (b, n) => `Ideas de ${b}: ${n}`,
@@ -134,10 +137,6 @@ const TEXTS = {
 
 let lang = 'en';
 export const getLang = () => lang;
-export const setLang = (l) => { lang = LANGS.includes(l) ? l : 'en'; };
-/** Language of the system when there is no choice yet. */
-export const systemLang = (code) => (/^es\b/i.test(code ?? '') ? 'es' : 'en');
-/** Text in the current language: t('now', 3). */
-export const t = (key, ...args) => { const v = TEXTS[lang][key]; return typeof v === 'function' ? v(...args) : v; };
-export const keysOf = (l) => Object.keys(TEXTS[l]);
-export const kindOf = (l, key) => typeof TEXTS[l][key];
+export const setLang = (l) => { lang = Object.hasOwn(LANGS, l) ? l : 'en'; };
+/** Text in the current language, of the app or of the common base: t('now', 3). */
+export const t = (key, ...args) => textIn([TEXTS, BASE], lang, key, ...args);

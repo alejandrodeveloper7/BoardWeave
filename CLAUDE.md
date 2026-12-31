@@ -44,10 +44,14 @@ In the code: `stream`, `board`, `task`, `sub`. "Item" = task or subtask.
 - `src/io.js` is the only module that knows about Tauri. `src/ui/` draws and reads the mouse; it asks and acts only through
   the `app` object it receives. `src/app.js` owns the state `S` and wires everything.
 - A new field in the data needs its line in `normalize()`, or it is lost when the file is opened.
+- `src/common/` is the common base shared by several apps. Never edit it for BoardWeave only: read its `README.md` first.
+- The only address the app contacts is `api.github.com` (`csp` in `tauri.conf.json`). `open_url` opens only pages of this repository.
+- The license is MIT with the Commons Clause: write "source available", never "open source".
 - Every text of the interface lives in `src/i18n.js`, in English and Spanish at the same time.
 - User text reaches the DOM only as text nodes (`h()` in `ui/dom.js`), never as HTML.
 - Rust (`src-tauri/src/main.rs`) only does what the webview cannot. Keep commands small and generic.
 - No new runtime dependency without a decision entry. The JS side has zero dependencies on purpose.
-- Dark theme only; colors come from the CSS variables in `src/styles.css`.
+- Dark theme only; colors come from the CSS variables in `src/styles.css`. A new grey (surface, line, dim text) is one more variable there
+  and in `GREYS` (`src/setup.js`), or it ignores the background color. Links (`--link`) and states never use `--accent`.
 - Bump the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the root package in `src-tauri/Cargo.lock` and
   the `assemblyIdentity` in `src-tauri/windows-app-manifest.xml` (as X.Y.Z.0) together. CI fails if they differ.

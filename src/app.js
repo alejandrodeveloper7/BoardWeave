@@ -5,7 +5,9 @@ import { exampleData } from './examples.js';
 import { createHistory } from './history.js';
 import { createStore, deserialize, localDay, serialize } from './store.js';
 import { files, onClose, openCopy, saveCopy } from './io.js';
-import { LANGS, getLang, setLang, systemLang, t } from './i18n.js';
+import { getLang, t } from './i18n.js';
+import { startBase } from './setup.js';
+import { wireBase } from './common/dialog.js';
 import { $, afterPress, editInPlace, h, icon, toast } from './ui/dom.js';
 import { askText, askTexts, closePopups, openMenu } from './ui/popups.js';
 import { columnName, drawBoard } from './ui/boards.js';
@@ -13,7 +15,6 @@ import { drawNow } from './ui/now.js';
 import { boardElement, createCanvas } from './ui/canvas.js';
 
 let S = null;                       // data: { version, cur, streams, links }
-let settings = {};                  // { lang }
 let showNow = false;
 let unread = null;                  // why the data file could not be read
 let typing = null;                  // how the data was before writing in a board of notes
@@ -168,7 +169,7 @@ const app = {
 const canvas = createCanvas(app);
 
 // If the file exists but could not be read, nothing is saved: that would replace it
-const save = () => { if (!unread) store.save(S, settings); };
+const save = () => { if (!unread) store.save(S); };
 function change(edit) {
   const before = app.snapshot();
   edit();
@@ -246,9 +247,6 @@ function render() {
     g.locked(s) && h('span.badge', { onclick: (e) => { e.stopPropagation(); app.lockMenu(s, e.currentTarget); }, ondblclick: (e) => e.stopPropagation() }, icon('lock')), s.name, h('span.dot'))),
     h('button.small', { id: 'streamMore', 'aria-label': t('streamActions'), onclick: streamMenu }, '⋯'),
     h('button.small', { id: 'streamAdd', title: t('newStream'), 'aria-label': t('newStream'), onclick: addStream }, '+'));
-  $('langs').replaceChildren(...LANGS.map((l) => h('button', { 'aria-pressed': l === getLang(), onclick: () => chooseLang(l) }, l.toUpperCase())));
-  for (const n of document.querySelectorAll('[data-t]')) n.textContent = t(n.dataset.t);
-  for (const n of document.querySelectorAll('[data-title]')) { n.title = t(n.dataset.title); if (!n.dataset.t) n.setAttribute('aria-label', n.title); }
   $('now').textContent = showNow ? t('backToBoards') : t('now', ready);
   $('now').setAttribute('aria-pressed', showNow);
   $('undo').disabled = !history.canUndo;
@@ -265,13 +263,6 @@ function push() {
     n.style.left = x + 'px'; n.style.top = y + 'px';
   }
 }
-function chooseLang(l) {
-  setLang(l);
-  settings.lang = l;
-  document.documentElement.lang = l;
-  save();
-  render();
-}
 function arrangeBoards() {
   if (showNow) { showNow = false; render(); }
   const g = app.graph, here = (id) => g.streamOf(id) === app.stream && g.boardOf(id)?.id;
@@ -285,7 +276,7 @@ function arrangeBoards() {
 
 // Copies
 async function exportCopy() {
-  try { if (await saveCopy(`BoardWeave-${localDay()}.json`, serialize(S, settings))) toast(t('copySaved')); } catch (e) { toast(t('saveFailed', e.message ?? e), true); }
+  try { if (await saveCopy(`BoardWeave-${localDay()}.json`, serialize(S))) toast(t('copySaved')); } catch (e) { toast(t('saveFailed', e.message ?? e), true); }
 }
 async function importCopy() {
   let text;
@@ -337,11 +328,11 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 onClose(() => { document.activeElement?.blur(); return store.flush(); });
 
-let loaded = { data: null, settings: {}, problem: null };
+let loaded = { data: null, problem: null };
 try { loaded = await store.load(); } catch (e) { unread = e; }
-settings = { ...settings, ...loaded.settings };
-setLang(settings.lang ?? systemLang(navigator.language));
-document.documentElement.lang = getLang();
+const base = await startBase({ oldLang: loaded.lang, onChange: (name) => { if (name === 'lang') { base.localize(); render(); } refreshBase(); } });
+base.localize();
+const refreshBase = wireBase(base, { settings: $('settings'), update: $('update'), failed: (text) => toast(text, true) });
 S = loaded.data ?? exampleData(getLang());
 await document.fonts.ready;
 render();

@@ -1,10 +1,10 @@
 [package]
 name = "boardweave"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 description = "BoardWeave - Task boards that know what blocks what"
 authors = ["alejandrodeveloper7"]
-license = "MIT"
+license-file = "../LICENSE"
 repository = "https://github.com/alejandrodeveloper7/BoardWeave"
 
 [build-dependencies]

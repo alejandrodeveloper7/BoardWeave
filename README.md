@@ -14,7 +14,7 @@
 - **"Now" answers the question.** A list with only what you can start today. What unblocks the most is at the top.
 - **Ideas stay out of the way.** Each board keeps its ideas folded on its left edge. Drag one to a column when it is time to do it.
 - **Calm by default.** Lines appear only when you hover over a task, and every task fits on one line.
-- **Yours and offline.** No account and no install. Everything is saved in a folder next to the app, with daily backups.
+- **Yours and private.** No account and no install. Everything is saved in a folder next to the app, with daily backups, and your boards never leave your PC.
 
 ## All features
 
@@ -42,7 +42,8 @@
 - **Waiting for someone:** mark a task that depends on another person. It has its own color, and its own section in "Now".
 - **Safe:** saves by itself, undo and redo, a backup for each of the last 14 days of use, and copies to move your work to another PC.
 - **Shortcuts:** `Ctrl+Z` undo, `Ctrl+Y` redo, `Esc` cancel a drag, wheel to zoom.
-- **Interface:** English and Spanish, dark theme.
+- **Interface:** English and Spanish, dark, with the background and accent colors you choose. Colors with a meaning, such as blocked or done, stay the same.
+- **Private:** the only connection asks GitHub, once a day at most, whether there is a new version. It sends nothing about you, and you can turn it off.
 
 Requirements: Windows 11 with Microsoft Edge WebView2, which is already included. The .exe is not signed, so SmartScreen may warn the first time. Choose "More info" and then "Run anyway".
 
@@ -61,4 +62,6 @@ BoardWeave is built with Tauri 2 (Rust) and plain JavaScript modules, with no JS
 
 ## License
 
-[MIT](LICENSE). The typeface is [Figtree](https://github.com/erikdkennedy/figtree), under the [SIL Open Font License](src/fonts/OFL.txt).
+BoardWeave is source available under the [MIT License with the Commons Clause](LICENSE). You can use it for free, also at work, read the code and change it. You cannot sell BoardWeave, or a product or service whose value comes mostly from it.
+
+The libraries inside the app keep their own licenses, listed in `THIRD-PARTY-NOTICES.txt` in the download. The typeface is [Figtree](https://github.com/erikdkennedy/figtree), under the [SIL Open Font License](src/fonts/OFL.txt).

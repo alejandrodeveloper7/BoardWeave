@@ -2,27 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHistory } from '../src/history.js';
-import { LANGS, keysOf, kindOf, setLang, systemLang, t } from '../src/i18n.js';
+import { TEXTS, setLang, t } from '../src/i18n.js';
 
 test('both languages have the same texts, of the same kind', () => {
-  assert.deepEqual(keysOf('es'), keysOf('en'));
-  for (const k of keysOf('en')) assert.equal(kindOf('es', k), kindOf('en', k), k);
-  const rows = LANGS.map((l) => { setLang(l); return t('help').map((r) => r.length); });
-  assert.deepEqual(rows[1], rows[0]);
+  assert.deepEqual(Object.keys(TEXTS.es), Object.keys(TEXTS.en));
+  for (const k of Object.keys(TEXTS.en)) assert.equal(typeof TEXTS.es[k], typeof TEXTS.en[k], k);
+  assert.deepEqual(TEXTS.es.help.map((r) => r.length), TEXTS.en.help.map((r) => r.length));
 });
 
 test('every text asked for exists, and none is left over', () => {
   const dir = new URL('../src/', import.meta.url), read = (f) => readFileSync(new URL(f, dir), 'utf8');
   const code = [...readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'i18n.js'), ...readdirSync(new URL('ui/', dir)).map((f) => 'ui/' + f), 'index.html'].map(read).join('\n');
-  const keys = keysOf('en'), asked = [...code.matchAll(/\bt\('(\w+)'|data-(?:t|title)="(\w+)"/g)].map((m) => m[1] ?? m[2]);
+  const keys = Object.keys(TEXTS.en), asked = [...code.matchAll(/\bt\('(\w+)'|data-t(?:-title|-aria-label)?="(\w+)"/g)].map((m) => m[1] ?? m[2]);
   assert.deepEqual(asked.filter((k) => !keys.includes(k)), []);
-  assert.deepEqual(keys.filter((k) => !new RegExp(`['"]${k}['"]`).test(code) && !['lockTip', 'clockTip'].includes(k)), []);
+  assert.deepEqual(keys.filter((k) => !new RegExp(`['"]${k}['"]`).test(code) && !['lockTip', 'clockTip'].includes(k) && !k.startsWith('base.')), []);
 });
 
 test('language', () => {
-  assert.deepEqual(['es-ES', 'ES', 'en-US', 'est', undefined].map(systemLang), ['es', 'es', 'en', 'en', 'en']);
   setLang('es'); assert.equal(t('nBlocked', 1), '1 bloqueada');
   setLang('xx'); assert.equal(t('nBlocked', 2), '2 blocked');
+  assert.equal(t('base.settings'), 'Settings', 'texts of the common base too');
 });
 
 test('undo and redo', () => {

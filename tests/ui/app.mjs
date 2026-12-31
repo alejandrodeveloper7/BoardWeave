@@ -16,7 +16,7 @@ const url = `http://localhost:${server.address().port}/`;
 export const browser = await chromium.launch();
 export const close = async () => { await browser.close(); server.close(); };
 
-/** Page with an in-memory data folder: files = { name: text }. `page.next(...)` answers the file dialogs. */
+/** Page with an in-memory data folder: files = { name: text }; `__latest` is the tag of the newest release on GitHub. `page.next(...)` answers the file dialogs. */
 export async function app(files = {}, { width = 1400, height = 800, scale = 1, locale = 'en-US' } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, locale });
   page.setDefaultTimeout(4000);
@@ -30,12 +30,14 @@ export async function app(files = {}, { width = 1400, height = 800, scale = 1, l
       write_data: ({ name, text }) => { if (window.__failWrites) throw 'disk full'; disk.set(name, text); },
       list_data: ({ folder }) => [...disk.keys()].filter((k) => k.startsWith(folder + '/')).map((k) => k.slice(folder.length + 1)),
       remove_data: ({ name }) => { disk.delete(name); },
+      open_url: ({ url }) => { window.__opened = url; },
       read_copy: ({ path }) => disk.get(path), write_copy: ({ path, text }) => { disk.set(path, text); },
     };
     if (disk.has('__locked')) window.__locked = 'boards.json';
+    window.fetch = async (url) => { window.__asked = String(url); return new Response(JSON.stringify({ tag_name: disk.get('__latest') ?? 'v0.0.1' })); };
     const ask = async () => next.shift() ?? null;
     window.__TAURI__ = {
-      core: { invoke: async (c, a) => cmds[c](a) }, dialog: { open: ask, save: ask },
+      core: { invoke: async (c, a) => cmds[c](a) }, app: { getVersion: async () => '0.5.0' }, dialog: { open: ask, save: ask },
       window: { getCurrentWindow: () => ({ onCloseRequested: (f) => { window.__close = f; }, destroy: () => { window.__closed = true; } }) },
     };
   }, Object.entries(files));
@@ -68,6 +70,11 @@ export async function app(files = {}, { width = 1400, height = 800, scale = 1, l
       await page.drag(await page.middle(dot), await page.middle(await text.count() ? text : b));
     },
     menu: async (button, ...labels) => { await button.click(); for (const l of labels) await page.locator('#menu').getByRole('button', { name: l, exact: true }).click(); },
+    async language(code) {
+      await page.locator('#settings').click();
+      await page.locator('.base select').selectOption(code);
+      await page.locator('.base-dialog .base-main').click();
+    },
     toast: () => page.locator('#toast').textContent(),
   });
 }
