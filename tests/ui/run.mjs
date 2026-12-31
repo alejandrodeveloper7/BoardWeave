@@ -437,7 +437,7 @@ const all = [
     await p.locator('[data-kind=accent] [title=orange]').click();
     if (shots) await p.screenshot({ path: shots + '/settings.png' });
     await p.keyboard.press('Escape');
-    assert.equal(await p.locator('.base-dialog').count(), 0);
+    await p.locator('.base-dialog').waitFor({ state: 'detached' }); // a dialog says that it closed a moment later
     assert.notEqual(await css('body', 'backgroundColor'), ground);
     assert.deepEqual([await css('.task .dot', 'backgroundColor'), await css('.task.locked', 'backgroundColor')], [dot, locked]);
     if (shots) await p.screenshot({ path: shots + '/colors.png' });

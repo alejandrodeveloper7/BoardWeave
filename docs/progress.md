@@ -1,10 +1,13 @@
 # Progress
 
-_Version: 0.5.0_
+_Version: 0.5.1_
 
 ## State
 The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.5.1)
+- Top bar as in the sibling apps: undo and settings are square buttons with an icon, settings on the right, and the new version next to it.
 
 ## Done (v0.5.0)
 - Common base: settings with language, background and accent colors, notice of new versions, link for bugs and ideas.

@@ -21,6 +21,10 @@ A text edited in place is saved in a timer after the click (M-002), and the test
 The gap was 4 px and the curves swung further than that. The gap has to fit a curve and its arrow, and the bend of a curve cannot be
 longer than the distance it covers (`curve` in `ui/lines.js`).
 
+**M-007 · Settings was a button with text**
+The common base gives the contents, not the button, and it was drawn differently from the sibling apps. Before adding something shared, look at
+how the others show it: same icon, same place.
+
 ## Inherited from the sibling apps (same stack)
 - Build with MSVC on CI so `WebView2Loader.dll` is linked statically.
 - FileDescription is only set by the rcedit step in CI; tauri-build ignores it.

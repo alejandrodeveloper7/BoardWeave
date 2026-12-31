@@ -13,10 +13,10 @@
   <button id="now" aria-pressed="false"></button>
   <span class="space"></span>
   <button id="arrange" data-t="arrange" data-t-title="arrangeTip"></button>
-  <button id="undo" data-t="undo" data-t-title="undoTip"></button>
-  <button id="update" hidden></button>
-  <button id="settings" data-t="base.settings"></button>
-  <button id="more" class="small" data-t-title="more" data-t-aria-label="more">⋯</button>
+  <button id="undo" class="square" data-t-title="undoTip" data-t-aria-label="undo"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 2.5 7 6 10.5M3 7h7.5a4 4 0 0 1 0 8H7"/></svg></button>
+  <button id="more" class="square" data-t-title="more" data-t-aria-label="more">⋯</button>
+  <button id="settings" class="square" data-t-title="base.settings" data-t-aria-label="base.settings"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h7M13.5 5H16M2 13h2.5M9 13h7"/><circle cx="11.2" cy="5" r="2.2"/><circle cx="6.7" cy="13" r="2.2"/></svg></button>
+  <button id="update" class="main" hidden></button>
 </header>
 <main>
   <div id="canvas"><div id="world"><div id="boards"></div><svg id="lines"></svg></div><div id="area" hidden></div></div>

@@ -28,7 +28,8 @@ header .small { padding: 7px 10px; }
 .tabs { display: flex; flex-wrap: wrap; padding: 3px; background: var(--bg); border-radius: 9px; }
 .tabs button[aria-pressed=true] { background: var(--card-hover); color: var(--ink); }
 .tabs .edit { padding: 6px 10px; }
-#update { color: var(--accent); font-weight: 600; }
+header .square { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--edge); color: var(--ink); }
+header .main, header .main:hover:enabled { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 #now { border: 1px solid var(--edge); color: var(--ink); font-weight: 600; }
 #now[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 [data-own-accent] :is(#now[aria-pressed=true], #form .main, #opening button) { background: var(--accent); border-color: transparent; color: var(--on-accent); }
