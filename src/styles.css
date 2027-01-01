@@ -87,17 +87,18 @@ footer { position: absolute; right: 14px; bottom: 14px; z-index: 4; display: fle
 .head small { color: var(--dim); font-size: 13px; white-space: nowrap; }
 .progress { height: 3px; margin: 0 15px; overflow: hidden; background: var(--card); border-radius: 2px; }
 .progress i { display: block; height: 100%; background: var(--done); }
-.columns { display: grid; gap: 28px; padding: 8px; } /* room for the lines between tasks */
+.columns { display: grid; padding: 8px; }
 .column { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 84px; padding: 4px; border-radius: 9px; }
 .column.over { background: #ffffff14; }
 .column h3 { margin: 0 4px; color: var(--dim); font-size: 13px; font-weight: 600; }
 .column.doing h3 { color: var(--doing); }
 .column.done { font-size: 14px; }
-.column.done::after { content: ''; position: absolute; right: -14px; top: 0; bottom: 0; border-right: 1px solid var(--edge); }
 .column.done h3 { color: var(--done); }
-.edge { position: absolute; right: -18px; top: 0; bottom: 0; z-index: 1; width: 9px; border-radius: 4px; cursor: col-resize; }
+.gap { position: relative; border-radius: 4px; cursor: ew-resize; }
+.gap:hover, .gap.on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.gap.done::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-right: 1px solid var(--edge); }
+.edge { position: absolute; right: -6px; top: 0; bottom: 0; z-index: 1; width: 8px; border-radius: 4px; cursor: col-resize; }
 .edge:hover, .edge.on { background: color-mix(in srgb, var(--accent) 47%, transparent); }
-.column:last-child > .edge { right: -6px; }
 .bar { position: absolute; left: 4px; right: 4px; z-index: 2; height: 3px; background: var(--accent); border-radius: 2px; box-shadow: 0 0 8px var(--accent); pointer-events: none; }
 .bar.across { right: auto; width: 3px; }
 .useNotes { align-self: start; padding: 3px 9px; color: var(--accent); font-size: 13px; }
@@ -167,6 +168,9 @@ footer { position: absolute; right: 14px; bottom: 14px; z-index: 4; display: fle
 .badges { display: flex; flex-wrap: wrap; gap: 0 10px; margin-bottom: 4px; }
 .badge { display: flex; align-items: center; gap: 5px; color: var(--block); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .badge.wait { color: var(--wait); }
+.badge.past { align-self: center; color: var(--done); opacity: 0; } /* its place is kept, so nothing moves on hover */
+.task:hover > .row > .past, .sub:hover > .past, .head:hover > .past, .past:focus-visible { opacity: 1; }
+.sub .past { margin: 0 14px 0 0; }
 .more { color: var(--dim); }
 .task .more, .idea .more { position: absolute; right: 2px; top: 5px; width: 22px; height: 22px; opacity: 0; }
 .mark + .more { top: 16px; }

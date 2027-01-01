@@ -25,6 +25,10 @@ longer than the distance it covers (`curve` in `ui/lines.js`).
 The common base gives the contents, not the button, and it was drawn differently from the sibling apps. Before adding something shared, look at
 how the others show it: same icon, same place.
 
+**M-008 · A finished link could only be removed by reopening its source**
+The padlock listed only what still blocks, and it was gone once nothing did. A list to remove things has to show all of them, not only the
+active ones (`graph().waits`).
+
 ## Inherited from the sibling apps (same stack)
 - Build with MSVC on CI so `WebView2Loader.dll` is linked statically.
 - FileDescription is only set by the rcedit step in CI; tauri-build ignores it.

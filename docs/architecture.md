@@ -39,12 +39,13 @@ Boards of notes are the exception: every key goes straight to the data and to `s
 text adds one step to the history (`startNotes`, `endNotes`). The step is added before the click that took the focus away acts, so
 Undo and changing workstream work right after typing.
 
-Drags that edit while moving (boards, column width) take the snapshot at the start and call `changed()` at the end, or `restore()`
+Drags that edit while moving (boards, column width, space between columns) take the snapshot at the start and call `changed()` at the end, or `restore()`
 if they are cancelled.
 
 ## Lines
 `shown(id)` in `canvas.js` says which element stands for something: itself, the title of a board, the task of a hidden subtask, or the
 tab of its workstream when it is not on the canvas. Tabs are out of the canvas, so their lines end at its top edge, under the tab.
+The lines are those of what is under the mouse, except while a menu is open: then the menu decides (`canvas.point`).
 
 ## Files
 `BoardWeave_data/` next to the exe, or `%APPDATA%\BoardWeave` when that folder is not writable:

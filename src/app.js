@@ -120,13 +120,16 @@ const app = {
   },
   comment(item, anchor) { askText(anchor, t('comment'), item.note, (v) => change(() => { item.note = v; })); },
   fitColumn(board, column) { change(() => { delete board.widths[column]; }); },
+  usualGap(board, column) { change(() => { for (const b of canvas.together(board)) delete b.gaps[column]; }); },
   addSubs(task) { askTexts(boardElement(task.id), t('newSub'), (text) => change(() => task.subs.push(model.newSub(text)))); },
   deleteSub(task, sub) { change(() => model.removeSub(S, task, sub.id)); },
 
+  /** What it waits for, with what is finished at the end. */
   lockMenu(item, anchor) {
+    const g = app.graph, held = g.holding(item), past = g.waits(item).filter((l) => !held.includes(l));
     openMenu(anchor, [
       item.wait && [t('stopWaiting', item.wait), () => app.stopWaiting(item)],
-      ...app.graph.holding(item).map((l) => [t('unlink', app.label(l[0])), () => unlink(l)]),
+      ...[...held, ...past].map((l) => linkEntry(l, t('unlink', app.label(l[0])) + (held.includes(l) ? '' : ' ✓'))),
     ]);
   },
   taskMenu(task, anchor) {
@@ -184,10 +187,12 @@ function freeing(item, edit) {
   canvas.flash(free.map((x) => x.id));
   toast(t('unblocked', free.map((x) => x.text).join(', ')));
 }
+/** Menu entry that removes a link, and shows its line meanwhile. */
+const linkEntry = (link, label) => [label, () => unlink(link), () => canvas.point(link)];
 /** Menu entry with the links of anything. */
 function linksItem(x) {
   const links = app.graph.linksOf(x);
-  return links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => [`${app.label(l[0])} → ${app.label(l[1])}`, () => unlink(l)]))];
+  return links.length > 0 && [t('removeLinks'), (a) => openMenu(a, links.map((l) => linkEntry(l, `${app.label(l[0])} → ${app.label(l[1])}`)))];
 }
 /** To another workstream, or to a new one. The view stays where it is, to go on moving boards. */
 function moveBoards(boards, to) {

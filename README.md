@@ -21,7 +21,7 @@
 - **Workstreams:** one tab for each area, such as a game, the house or a course, with its own canvas. Drag the tabs to change their order.
 - **Boards:**
   - Double-click the background to create one, and drag it anywhere. Boards move aside when another one grows, so they never cover each other.
-  - Three columns: Done, To do and In progress. They fit their longest task, or the width you give them.
+  - Three columns: Done, To do and In progress. They fit their longest task, or the width you give them. The space between them can be changed too, to see the lines better.
   - Rename the columns of any board, for example To design, In development and Ready to use.
   - Eight colors, for boards and notes.
   - Hold Shift to select several boards, with a rectangle or one by one, and move them together.
@@ -37,7 +37,7 @@
 - **Links:**
   - From any workstream, board, task or subtask to any other, also between workstreams. Drag the lilac dot to make one.
   - A board is done when all its tasks are. While it is blocked, none of its tasks can start.
-  - Click the padlock to see what blocks a task and to remove the link.
+  - Click the padlock to see what blocks a task and to remove a link, also when what it waited for is already finished. Each entry of the list shows its line.
   - Loops, where two tasks would wait for each other, are not allowed.
 - **Waiting for someone:** mark a task that depends on another person. It has its own color, and its own section in "Now".
 - **Safe:** saves by itself, undo and redo, a backup for each of the last 14 days of use, and copies to move your work to another PC.

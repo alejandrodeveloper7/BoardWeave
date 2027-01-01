@@ -37,7 +37,7 @@ export async function app(files = {}, { width = 1400, height = 800, scale = 1, l
     window.fetch = async (url) => { window.__asked = String(url); return new Response(JSON.stringify({ tag_name: disk.get('__latest') ?? 'v0.0.1' })); };
     const ask = async () => next.shift() ?? null;
     window.__TAURI__ = {
-      core: { invoke: async (c, a) => cmds[c](a) }, app: { getVersion: async () => '0.5.1' }, dialog: { open: ask, save: ask },
+      core: { invoke: async (c, a) => cmds[c](a) }, app: { getVersion: async () => '0.6.0' }, dialog: { open: ask, save: ask },
       window: { getCurrentWindow: () => ({ onCloseRequested: (f) => { window.__close = f; }, destroy: () => { window.__closed = true; } }) },
     };
   }, Object.entries(files));
