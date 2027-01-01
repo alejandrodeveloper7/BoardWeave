@@ -387,6 +387,54 @@ const all = [
     await p.menu(p.board('Store page').locator('.head .more'), 'Fit columns to their text');
     assert.equal(await width(), before);
   }],
+  ['space between columns: drag, several boards, double click', {}, async (p) => {
+    const gap = (b, k = 'todo') => p.board(b).locator('.gap.' + k), width = (...a) => gap(...a).evaluate((e) => e.offsetWidth);
+    const widen = async (dx) => { const [x, y] = await p.middle(gap('Demo')); await p.drag([x + 2, y], [x + 2 + dx, y]); };
+    assert.equal(await width('Demo'), 28);
+    await widen(60);
+    assert.ok(await width('Demo') > 80 && await width('Demo', 'done') === 28 && await width('Art') === 28);
+    assert.equal(await overlaps(p), false);
+    await widen(-300);
+    assert.equal(await width('Demo'), 16);
+    await p.keyboard.down('Shift');
+    for (const b of ['Demo', 'Art']) await p.board(b).locator('h2').click();
+    await p.keyboard.up('Shift');
+    await widen(40);
+    assert.ok(await width('Demo') > 50 && await width('Art') === await width('Demo') && await width('Store page') === 28);
+    if (shots) await p.screenshot({ path: shots + '/gaps.png' });
+    assert.ok((await p.saved()).streams[0].boards.find((b) => b.title === 'Art').gaps.todo > 50);
+    await gap('Art').dblclick({ position: { x: 20, y: 30 } });
+    assert.deepEqual([await width('Demo'), await width('Art')], [28, 28]);
+  }],
+  ['a finished link can be removed, and a menu shows the line of each one', {}, async (p) => {
+    const trailer = p.item('Record the trailer'), past = trailer.locator('.past');
+    await p.link(p.item('Main menu'), trailer);
+    await p.item('Cave').locator('.check').click();
+    assert.ok(await p.is(trailer, 'locked'), 'one of the two is left');
+    await trailer.locator('.badge').click();
+    const entry = (x) => p.locator('#menu button', { hasText: x });
+    for (const x of ['Main menu', 'Cave ✓']) {
+      await entry(x).hover();
+      assert.equal(await lines(p), 1);
+      assert.ok(await p.is(x === 'Main menu' ? p.item(x) : p.item('Cave'), 'target'));
+      assert.equal(await p.locator('.target').count(), 2);
+    }
+    if (shots) await p.screenshot({ path: shots + '/peek.png' });
+    await p.keyboard.press('Escape');
+    assert.deepEqual([await lines(p), await p.locator('.target').count()], [0, 0]);
+    await p.item('Main menu').locator('.check').click();
+    assert.ok(!await p.is(trailer, 'locked'));
+    await p.mouse.move(700, 5);
+    assert.equal(await past.evaluate((e) => getComputedStyle(e).opacity), '0');
+    await trailer.hover();
+    assert.equal(await past.evaluate((e) => getComputedStyle(e).opacity), '1');
+    if (shots) await p.screenshot({ path: shots + '/past.png' });
+    await p.menu(past, 'Stop waiting for: Cave ✓');
+    await trailer.hover();
+    await p.menu(past, 'Stop waiting for: Main menu ✓');
+    assert.equal(await past.count(), 0);
+    assert.ok(await p.is(p.item('Cave'), 'done'));
+  }],
   ['moving boards: no overlaps, Escape puts it back, Arrange', {}, async (p) => {
     const demo = p.board('Demo'), start = await demo.boundingBox(), head = await p.middle(demo.locator('h2'));
     await p.drag(head, [head[0] - 500, head[1]], { drop: false });

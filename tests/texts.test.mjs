@@ -15,7 +15,7 @@ test('every text asked for exists, and none is left over', () => {
   const code = [...readdirSync(dir).filter((f) => f.endsWith('.js') && f !== 'i18n.js'), ...readdirSync(new URL('ui/', dir)).map((f) => 'ui/' + f), 'index.html'].map(read).join('\n');
   const keys = Object.keys(TEXTS.en), asked = [...code.matchAll(/\bt\('(\w+)'|data-t(?:-title|-aria-label)?="(\w+)"/g)].map((m) => m[1] ?? m[2]);
   assert.deepEqual(asked.filter((k) => !keys.includes(k)), []);
-  assert.deepEqual(keys.filter((k) => !new RegExp(`['"]${k}['"]`).test(code) && !['lockTip', 'clockTip'].includes(k) && !k.startsWith('base.')), []);
+  assert.deepEqual(keys.filter((k) => !new RegExp(`['"]${k}['"]`).test(code) && !['lockTip', 'unlockTip', 'clockTip'].includes(k) && !k.startsWith('base.')), []);
 });
 
 test('language', () => {

@@ -4,25 +4,29 @@ import { columnOf, columnsOf } from '../model.js';
 import { h, icon } from './dom.js';
 
 const LEAST = { done: 100, todo: 150, doing: 120 };
-/** A column fits its longest task on one line until someone sets its width. */
-export const columnTracks = (board) => columnsOf(board).map((k) => (board.widths[k] ? board.widths[k] + 'px' : k === 'notes' ? '340px' : `minmax(${LEAST[k]}px, auto)`)).join(' ');
+export const GAP = 28, LEAST_GAP = 16; // room for the lines between tasks
+/** A column fits its longest task on one line until someone sets its width. Between two columns goes their gap. */
+export const columnTracks = (board) => columnsOf(board).map((k) => (board.widths[k] ? board.widths[k] + 'px' : k === 'notes' ? '340px' : `minmax(${LEAST[k]}px, auto)`))
+  .map((track, i, all) => (i < all.length - 1 ? `${track} ${board.gaps[columnsOf(board)[i]] ?? GAP}px` : track)).join(' ');
 export const columnName = (board, column) => board.names[column] ?? t(column);
 
 export const checkbox = (item, toggle) => h('button.check', { 'aria-label': t(item.done ? 'markOpen' : 'markDone', item.text), onclick: toggle }, item.done && '✓');
-/** Padlock or clock. With `open` it is a button. */
+/** Padlock, open padlock or clock. With `open` it is a button. */
 export function badge(kind, text, open) {
-  const spec = kind === 'clock' ? '.badge.wait' : '.badge';
+  const spec = { clock: '.badge.wait', unlock: '.badge.past' }[kind] ?? '.badge';
   return open ? h('button' + spec, { title: t(kind + 'Tip'), onclick: (e) => open(e.currentTarget) }, icon(kind), text) : h('div' + spec, icon(kind), text);
 }
 const editable = (spec, item, key, app) => h(spec, { ondblclick: (e) => app.edit(e.currentTarget, item, key) }, item[key]);
 const commentMark = (item, app) => item.note && h('button.mark', { 'aria-label': t('editComment'), onclick: (e) => app.comment(item, e.currentTarget) });
+/** On something that is free now, what it waited for. */
+const past = (x, app) => !x.done && !app.graph.locked(x) && app.graph.waits(x).some((l) => l[1] === x.id) && badge('unlock', '', (n) => app.lockMenu(x, n));
 const dot = () => h('div.dot', { title: t('dotTip') });
 
 function drawSub(task, sub, app) {
   const locked = app.graph.locked(sub);
   return h('div.sub' + (sub.done ? '.done' : locked ? '.locked' : ''), { data: { id: sub.id } },
     checkbox(sub, () => app.toggle(sub)), locked && badge('lock', '', (n) => app.lockMenu(sub, n)),
-    editable('div.text', sub, 'text', app),
+    editable('div.text', sub, 'text', app), past(sub, app),
     h('button.remove', { 'aria-label': t('deleteSub'), onclick: () => app.deleteSub(task, sub) }, '×'), dot());
 }
 
@@ -31,7 +35,7 @@ function drawTask(task, app) {
   const state = task.done ? '.done' : locked ? '.locked' : waiting ? '.waiting' : task.doing ? '.doing' : '';
   return h('div.task' + state, { data: { id: task.id } },
     (locked || waiting) && h('div.badges', locked && badge('lock', t('blocked'), (n) => app.lockMenu(task, n)), waiting && badge('clock', t('waiting'), (n) => app.lockMenu(task, n))),
-    h('div.row', checkbox(task, () => app.toggle(task)), editable('div.text', task, 'text', app)),
+    h('div.row', checkbox(task, () => app.toggle(task)), editable('div.text', task, 'text', app), past(task, app)),
     !task.done && task.subs.length > 0 && h('div.subs', task.subs.map((s) => drawSub(task, s, app))),
     commentMark(task, app),
     h('button.more', { 'aria-label': t('taskActions'), onclick: (e) => app.taskMenu(task, e.currentTarget) }, '⋯'), dot());
@@ -80,9 +84,9 @@ export function drawBoard(board, app) {
   const done = count((x) => x.done), locked = count(app.graph.locked), waiting = count(app.graph.waiting), all = board.tasks.length, stuck = app.graph.locked(board);
   return h('section.board' + (all && done === all ? '.finished' : '') + (board.names.done ? '.renamed' : '') + (stuck ? '.locked' : ''), { data: { id: board.id, color: board.color }, style: `left:${board.x}px;top:${board.y}px` },
     h('div.head', editable('h2', board, 'title', app),
-      waiting > 0 && badge('clock', t('nWaiting', waiting)), stuck ? badge('lock', t('boardBlocked'), (n) => app.lockMenu(board, n)) : locked > 0 && badge('lock', t('nBlocked', locked)), h('small', t('count', done, all)),
+      waiting > 0 && badge('clock', t('nWaiting', waiting)), stuck ? badge('lock', t('boardBlocked'), (n) => app.lockMenu(board, n)) : locked > 0 && badge('lock', t('nBlocked', locked)), past(board, app), h('small', t('count', done, all)),
       h('button.more', { 'aria-label': t('boardActions'), onclick: (e) => app.boardMenu(board, e.currentTarget) }, '⋯'), commentMark(board, app), dot()),
     h('div.progress', h('i', { style: `width:${all ? done / all * 100 : 0}%` })),
-    h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, columnsOf(board).map((k) => drawColumn(board, k, app))),
+    h('div.columns', { style: 'grid-template-columns:' + columnTracks(board) }, columnsOf(board).map((k, i, all) => [drawColumn(board, k, app), i < all.length - 1 && h('div.gap.' + k, { data: { column: k }, title: t('gapTip'), ondblclick: () => app.usualGap(board, k) })])),
     drawIdeas(board, app));
 }

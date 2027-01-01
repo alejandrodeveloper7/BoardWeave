@@ -101,3 +101,12 @@ Copies of the boards carry no settings.
 **D-027 · Links stay lilac**
 The accent marks what is selected, focused or pressed. The lines and dots of links keep their color: next to red, blue, yellow and
 green, an accent of the same tone would look like a state.
+
+**D-028 · The space after each column is set by hand, per board**
+How much room the lines need depends on how many cross there, so it is dragged like the width of a column. It is a track of its own
+in the grid, and the strip itself is the handle. With several boards selected, all change together. Rejected: one setting for the whole
+app, which would also spread out the boards that need no room.
+
+**D-029 · Finished links stay, and can be removed without reopening anything**
+A finished link still tells what came first, and blocks again if its source is reopened, so it is not removed by itself. What is free now
+has an open padlock, only on hover to keep the boards calm. Its place is kept, so nothing moves when it appears.

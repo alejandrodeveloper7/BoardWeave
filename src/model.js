@@ -2,8 +2,8 @@
 //
 // data    { version, cur, streams, links }      links = [[from, to], …]: "to" waits for "from"
 // stream  { id, name, boards }
-// board   { id, title, x, y, widths, note, kind, color, names, tasks, ideas, text, opens }
-//         kind 'tasks', or 'notes' for a board that only has a text; names = own names of its columns; opens = notes shown first
+// board   { id, title, x, y, widths, gaps, note, kind, color, names, tasks, ideas, text, opens }
+//         kind 'tasks', or 'notes' for a board that only has a text; gaps = own space after a column; names = own names of its columns; opens = notes shown first
 // task    { id, text, doing, done, wait, note, subs }
 // sub     { id, text, done }
 // An idea is a task kept apart in its board: it does not count, block or show in "Now" until it moves to a column.
@@ -19,7 +19,7 @@ export const uid = () => Date.now().toString(36) + (serial++).toString(36) + Mat
 
 export const newSub = (text, id = uid()) => ({ id, text, done: false });
 export const newTask = (text, more = {}) => ({ id: uid(), text, doing: false, done: false, wait: '', note: '', subs: [], ...more });
-export const newBoard = (title, x = 0, y = 0, more = {}) => ({ id: uid(), title, x, y, widths: {}, note: '', kind: 'tasks', color: '', names: {}, tasks: [], ideas: [], text: '', opens: false, ...more });
+export const newBoard = (title, x = 0, y = 0, more = {}) => ({ id: uid(), title, x, y, widths: {}, gaps: {}, note: '', kind: 'tasks', color: '', names: {}, tasks: [], ideas: [], text: '', opens: false, ...more });
 export const newStream = (name, more = {}) => ({ id: uid(), name, boards: [], ...more });
 
 export const columnOf = (task) => (task.done ? 'done' : task.doing ? 'doing' : 'todo');
@@ -52,8 +52,9 @@ export function graph(data, stream = data.streams[data.cur]) {
   const name = (id) => { const x = any(id); return x?.name ?? x?.title ?? x?.text; };
   const done = (x) => { const tasks = tasksOf(x); return tasks ? tasks.length > 0 && tasks.every((t) => t.done) : x.done; };
 
+  const pending = ([from]) => !done(any(from));
   /** Links that still hold something back, without those of what it is in. */
-  const blockers = (x) => (into.get(x.id) ?? []).filter(([from]) => !done(any(from)));
+  const blockers = (x) => (into.get(x.id) ?? []).filter(pending);
   /** A task is also stuck when every subtask left in it is blocked. */
   const stuck = (task) => {
     const open = task.subs.filter((s) => !s.done);
@@ -64,8 +65,10 @@ export function graph(data, stream = data.streams[data.cur]) {
   const waiting = (x) => !!x.wait && !x.done;
   /** Also when something it is in is locked. */
   const blocked = (x) => locked(x) || waiting(x) || (!done(x) && upOf(x.id).some((id) => locked(any(id))));
-  /** Every link that holds something back or, in a task, its open subtasks. */
-  const holding = (x) => [...blockers(x), ...(x.subs ?? []).filter((s) => !s.done).flatMap(blockers)];
+  /** Every link that something or, in a task, its open subtasks wait for, finished or not. */
+  const waits = (x) => [x, ...(x.subs ?? []).filter((s) => !s.done)].flatMap((y) => into.get(y.id) ?? []);
+  /** Those that still hold it back. */
+  const holding = (x) => waits(x).filter(pending);
 
   // Order of things. All but subtasks have a start (what is inside comes after it) and an end (it comes after what is inside).
   const startOf = (id) => (inside(any(id)) ? 'start:' + id : id);
@@ -127,7 +130,7 @@ export function graph(data, stream = data.streams[data.cur]) {
   const readyCount = () => stream.boards.reduce((n, b) => n + b.tasks.filter((t) => !t.done && !blocked(t)).length, 0);
   const blockedIds = () => new Set([...at.values()].filter(({ x }) => locked(x) || waiting(x)).map(({ x }) => x.id));
 
-  return { item, any, name, done, taskOf, boardOf, streamOf, blockers, locked, waiting, blocked, holding, unlocks, refusal, linksOf, linksToShow, now, readyCount, blockedIds };
+  return { item, any, name, done, taskOf, boardOf, streamOf, blockers, locked, waiting, blocked, waits, holding, unlocks, refusal, linksOf, linksToShow, now, readyCount, blockedIds };
 }
 
 /** [{ id, text }] of what was blocked before and is free now, except what belongs to the task that was just changed. */
@@ -253,6 +256,7 @@ export function normalize(raw) {
       id: id(b.id), title: text(b.title), x: number(b.x), y: number(b.y), note: text(b.note), kind,
       color: COLORS.includes(b.color) ? b.color : '', opens: !!b.opens && kind === 'notes',
       widths: Object.fromEntries([...COLUMNS, 'notes'].filter((k) => b.widths?.[k] > 0).map((k) => [k, number(b.widths[k])])),
+      gaps: Object.fromEntries(COLUMNS.filter((k) => b.gaps?.[k] > 0).map((k) => [k, number(b.gaps[k])])),
       names: Object.fromEntries(COLUMNS.filter((k) => text(b.names?.[k])).map((k) => [k, b.names[k]])),
       tasks: tasks(b.tasks), ideas: tasks(b.ideas).map((t) => ({ ...t, doing: false, done: false })), text: text(b.text),
     };
@@ -270,7 +274,7 @@ export function addData(data, other) {
   const ids = new Map(), fresh = (x) => { ids.set(x.id, uid()); return { ...x, id: ids.get(x.id) }; };
   const tasks = (l) => l.map((t) => ({ ...fresh(t), subs: t.subs.map(fresh) }));
   data.streams.push(...other.streams.map((s) => ({
-    ...fresh(s), boards: s.boards.map((b) => ({ ...fresh(b), widths: { ...b.widths }, names: { ...b.names }, tasks: tasks(b.tasks), ideas: tasks(b.ideas) })),
+    ...fresh(s), boards: s.boards.map((b) => ({ ...fresh(b), widths: { ...b.widths }, gaps: { ...b.gaps }, names: { ...b.names }, tasks: tasks(b.tasks), ideas: tasks(b.ideas) })),
   })));
   data.links.push(...other.links.map((l) => l.map((id) => ids.get(id))));
 }

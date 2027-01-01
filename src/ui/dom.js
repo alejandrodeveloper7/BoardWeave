@@ -27,6 +27,7 @@ export function svg(tag, attrs, ...kids) {
 }
 const ICONS = {
   lock: 'M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z',
+  unlock: 'M4 7V5a4 4 0 0 1 7.5-2l-1.8 1A2 2 0 0 0 6 5v2h7v8H3V7z',
   clock: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zM7 4h2v3.6l2.4 2.4-1.4 1.4-3-3z',
 };
 export const icon = (name) => svg('svg', { viewBox: '0 0 16 16', class: 'icon', 'aria-hidden': 'true' }, svg('path', { 'fill-rule': 'evenodd', d: ICONS[name] }));

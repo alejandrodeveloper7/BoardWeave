@@ -2,9 +2,9 @@
 import { fitView, zoomView } from '../layout.js';
 import { t } from '../i18n.js';
 import { $, h } from './dom.js';
-import { columnTracks } from './boards.js';
+import { columnTracks, GAP, LEAST_GAP } from './boards.js';
 import { boxOf, connect, toPoint } from './lines.js';
-import { closePopups, showTip } from './popups.js';
+import { closePopups, menuOpen, showTip } from './popups.js';
 
 const el = (id) => $('boards').querySelector(`[data-id="${CSS.escape(id)}"]`);
 export const boardElement = el;
@@ -35,8 +35,11 @@ export function createCanvas(app) {
   function hover(id) {
     if (id === hovered) return;
     hovered = id;
+    draw(id ? app.graph.linksToShow(id) : []);
+  }
+  function draw(links) {
     for (const n of document.querySelectorAll('.related')) n.classList.remove('related');
-    $('lines').replaceChildren(...(id ? app.graph.linksToShow(id) : []).flatMap(([a, b]) => {
+    $('lines').replaceChildren(...links.flatMap(([a, b]) => {
       const p = shown(a), q = shown(b);
       p.classList.add('related'); q.classList.add('related');
       if (p.matches('.stream') && q.matches('.stream')) return [];
@@ -44,6 +47,7 @@ export function createCanvas(app) {
     }));
   }
   function look(e) {
+    if (menuOpen()) return; // the menu decides which line is seen
     const stream = !e.buttons && e.target.closest?.('.stream');
     if (stream) {
       const { id } = stream.dataset, g = app.graph;
@@ -147,6 +151,18 @@ export function createCanvas(app) {
         move(dx) { board.widths[column] = Math.round(Math.max(80, width + dx / view.z)); edge.closest('.columns').style.gridTemplateColumns = columnTracks(board); },
       };
     },
+    /** The space after a column, in all the selected boards. */
+    gap(strip) {
+      const { column } = strip.dataset, board = app.board(strip.closest('.board').dataset.id), width = board.gaps[column] ?? GAP;
+      const all = together(board).filter((b) => b.kind !== 'notes');
+      return {
+        edits: true,
+        start: () => strip.classList.add('on'),
+        move(dx) {
+          for (const b of all) { b.gaps[column] = Math.round(Math.max(LEAST_GAP, width + dx / view.z)); el(b.id).querySelector('.columns').style.gridTemplateColumns = columnTracks(b); }
+        },
+      };
+    },
     task(id) {
       const ghost = ghostOf((app.graph.item(id) ?? app.idea(id)).text);
       const cards = (column) => [...column.querySelectorAll('.task, .idea')];
@@ -188,8 +204,8 @@ export function createCanvas(app) {
   function begin(e) {
     if (e.button || drag || e.target.closest('input, textarea, button:not(.stream)')) return;
     const on = (s) => e.target.closest(s), shift = e.shiftKey && !on('.stream');
-    if (!shift && !on('.stream') && !selected.has(on('.head')?.parentNode.dataset.id)) { selected.clear(); showSelected(); }
-    const kind = shift ? kinds.select(e, on('.board')?.dataset.id) : on('.edge') ? kinds.column(on('.edge')) : on('.dot') ? kinds.link(idOf(on('.stream, .sub, .task, .head'))) : on('.stream') ? kinds.stream(on('.stream').dataset.id) : on('.sub') ? kinds.sub(on('.sub').dataset.id) : on('.task, .idea') ? kinds.task(on('.task, .idea').dataset.id)
+    if (!shift && !on('.stream') && !selected.has(on('.head, .gap')?.closest('.board').dataset.id)) { selected.clear(); showSelected(); }
+    const kind = shift ? kinds.select(e, on('.board')?.dataset.id) : on('.edge') ? kinds.column(on('.edge')) : on('.gap') ? kinds.gap(on('.gap')) : on('.dot') ? kinds.link(idOf(on('.stream, .sub, .task, .head'))) : on('.stream') ? kinds.stream(on('.stream').dataset.id) : on('.sub') ? kinds.sub(on('.sub').dataset.id) : on('.task, .idea') ? kinds.task(on('.task, .idea').dataset.id)
       : on('.head') ? kinds.board(on('.board').dataset.id) : on('.board') ? null : kinds.pan();
     if (!kind) return;
     if (document.activeElement !== document.body) document.activeElement.blur();
@@ -246,6 +262,13 @@ export function createCanvas(app) {
     boxes, fit, zoom,
     /** The selected boards when this one is among them, or only this one. */
     together,
+    /** Show only the line of a link and mark its two ends. Returns how to end it. */
+    point(link) {
+      hovered = null;
+      draw([link]);
+      for (const id of link) shown(id).classList.add('target');
+      return () => { only('target'); draw([]); };
+    },
     get dragging() { return !!drag; },
     /** After drawing the boards again: the old lines point to elements that are gone. */
     reset() {

@@ -22,7 +22,8 @@ How to use
 - Right-click a task to add subtasks, one after another.
 - Hold Shift and drag to select several boards.
 - Hover over a tab, the title of a board, a task or a subtask, and drag its lilac dot onto whatever has to wait for it.
-- Click a padlock to see or remove what blocks something.
+- Click a padlock to see or remove what blocks something. It is green and open when that is already finished.
+- Drag the edge of a column, or the space between two columns, to change its width.
 - The arrow on the left of a board unfolds its ideas. Drag one to a column to make it a task.
 - For a board of notes, create a board and click "Use for notes" while it is empty.
 - Double-click the name of a column to change it in that board.

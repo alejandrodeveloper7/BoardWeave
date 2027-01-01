@@ -10,14 +10,17 @@ function placeAt(el, anchor) {
   el.style.left = fit(right + el.offsetWidth + 8 > innerWidth && left >= 8 ? left : right, el.offsetWidth, innerWidth) + 'px';
   el.style.top = fit(r.top, el.offsetHeight, innerHeight) + 'px';
 }
-export const closePopups = () => { $('menu').hidden = $('form').hidden = $('tip').hidden = true; };
-const isOpen = () => !$('menu').hidden || !$('form').hidden;
+let endPeek = null;
+const peek = (show) => { endPeek?.(); endPeek = show?.() ?? null; };
+export const closePopups = () => { peek(null); $('menu').hidden = $('form').hidden = $('tip').hidden = true; };
+export const menuOpen = () => !$('menu').hidden;
+const isOpen = () => menuOpen() || !$('form').hidden;
 
-/** items = [[label, action(anchor)], …]; false entries are skipped. */
+/** items = [[label, action(anchor), show], …]; false entries are skipped. `show()` runs while an entry is pointed at, and returns how to end it. */
 export function openMenu(anchor, items) {
   closePopups();
   const r = anchor.getBoundingClientRect(), spot = { getBoundingClientRect: () => r }; // the anchor may be redrawn meanwhile
-  $('menu').replaceChildren(...items.filter(Boolean).map(([label, action]) => h('button', { onclick: () => { closePopups(); action(spot); } }, label)));
+  $('menu').replaceChildren(...items.filter(Boolean).map(([label, action, show]) => h('button', { onclick: () => { closePopups(); action(spot); }, onfocus: () => peek(show), onpointerenter: () => peek(show) }, label)));
   if (!$('menu').firstChild) return;
   placeAt($('menu'), spot);
   $('menu').firstChild.focus();

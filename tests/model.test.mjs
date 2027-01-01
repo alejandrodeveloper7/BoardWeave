@@ -40,6 +40,8 @@ test('a subtask can block a task or another subtask', () => {
   g.item('a1').done = true;
   assert.ok(g.locked(g.item('a')), 'only blocked subtasks are left');
   assert.deepEqual(g.holding(g.item('a')), [['b', 'a2']]);
+  g.item('b').done = true;
+  assert.deepEqual([g.holding(g.item('a')), g.waits(g.item('a'))], [[], [['b', 'a2']]], 'a finished link is still there');
   assert.ok(!g.locked(g.item('c')));
 });
 
@@ -236,11 +238,11 @@ test('normalize repairs what it can and refuses what is not ours', () => {
   for (const bad of [null, 3, {}, { version: 1 }, { version: 1, streams: [] }, { streams: [{}] }]) assert.equal(m.normalize(bad), null);
   const s = make([['a1', 'c']]);
   assert.deepEqual(m.normalize(s), s, 'good data stays the same');
-  const odd = m.normalize({ version: 1, cur: 9, streams: [{ name: 5, links: [['x', 'y'], ['p', 'q'], ['q', 'p'], 7], boards: [null, { x: 'no', widths: { todo: -3, doing: 200 }, tasks: [{ id: 'p', text: 'P', done: 1, doing: 1 }, { id: 'q' }, { id: 'q', text: 'twin' }] }] }] });
+  const odd = m.normalize({ version: 1, cur: 9, streams: [{ name: 5, links: [['x', 'y'], ['p', 'q'], ['q', 'p'], 7], boards: [null, { x: 'no', widths: { todo: -3, doing: 200 }, gaps: { todo: 60, done: 'x', other: 9 }, tasks: [{ id: 'p', text: 'P', done: 1, doing: 1 }, { id: 'q' }, { id: 'q', text: 'twin' }] }] }] });
   const [b] = odd.streams[0].boards;
   assert.equal(odd.cur, 0);
   assert.deepEqual(odd.links, [['p', 'q']], 'no missing items, no loops');
-  assert.deepEqual(b.widths, { doing: 200 });
+  assert.deepEqual([b.widths, b.gaps], [{ doing: 200 }, { todo: 60 }]);
   assert.equal(new Set(b.tasks.map((t) => t.id)).size, 3);
   assert.ok(b.tasks[0].done && !b.tasks[0].doing);
 });

@@ -28,7 +28,7 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 |---|---|
 | `newStream`, `newBoard`, `newTask`, `newSub`, `uid` | Create |
 | `COLUMNS`, `columnsOf(board)`, `columnOf(task)`, `idsOf(task)` | `done`, `todo`, `doing`; ids of a task and its subtasks. `columnsOf` is `['notes']` in a board of notes |
-| `graph(data, stream)` | `item`, `any`, `name`, `done`, `taskOf`, `boardOf`, `streamOf`, `blockers`, `locked`, `waiting`, `blocked`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
+| `graph(data, stream)` | `item`, `any`, `name`, `done`, `taskOf`, `boardOf`, `streamOf`, `blockers`, `locked`, `waiting`, `blocked`, `waits`, `holding`, `unlocks`, `refusal`, `linksOf`, `linksToShow`, `now`, `readyCount`, `blockedIds` |
 | `freed(before, data, changed)` | What a change unblocked |
 | `setDone`, `moveTask`, `addLink`, `removeLink`, `removeSub`, `removeTask`, `removeBoard`, `moveBoard`, `moveSub`, `moveStream`, `removeStream`, `setKind`, `addData` | Edits in place. `moveTask` also moves to and from `ideas`. `moveTask`, `moveSub` and `moveBoard` return how many links were lost. `addData` adds other data with new ids |
 | `normalize(raw)`, `VERSION`, `COLORS` | Files |
@@ -51,13 +51,14 @@ Names of `*_data` cannot leave the data folder (`in_data`). Helpers: `write_safe
 | Module | Exports |
 |---|---|
 | `src/ui/dom.js` | `$`, `h(spec, props, …)`, `svg`, `icon(name)`, `toast(msg, err)`, `editInPlace(node, value, label, done)`, `afterPress(fn)` |
-| `src/ui/popups.js` | `openMenu(anchor, items)`, `askText(anchor, label, value, save)`, `askTexts(anchor, label, add)` (one after another), `showTip(anchor, text)`, `closePopups` |
+| `src/ui/popups.js` | `openMenu(anchor, items)` (items `[label, action, show]`; `show()` runs while the entry is pointed at and returns how to end it), `menuOpen`, `askText(anchor, label, value, save)`, `askTexts(anchor, label, add)` (one after another), `showTip(anchor, text)`, `closePopups` |
 | `src/ui/lines.js` | `boxOf`, `curve`, `connect`, `toPoint` |
-| `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks`, `columnName(board, column)` |
+| `src/ui/boards.js` | `drawBoard`, `checkbox`, `badge(kind, text, open)`, `columnTracks`, `columnName(board, column)`, `GAP`, `LEAST_GAP` |
 | `src/ui/now.js` | `drawNow` |
-| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, together, reset, reveal, flash, slide}`, `boardElement(id)` |
+| `src/ui/canvas.js` | `createCanvas(app) → {boxes, fit, zoom, dragging, together, point, reset, reveal, flash, slide}`, `boardElement(id)` |
 
 Patterns:
+- A menu entry about a link = `linkEntry(link, label)` in `app.js`: it removes the link and shows its line.
 - `change(edit)` in `app.js` for every edit; `freeing(item, edit)` when it may unblock something.
 - A new kind of drag = one entry in `kinds` of `canvas.js` (`start`, `move`, `drop`, `end`, `click`, `edits`). `ghostOf(text)` follows the mouse, and `mark(box, next, last)` shows where it lands.
 - A place where tasks can be dropped = an element with `data-board` and `data-column` that matches `COLUMN` in `canvas.js`.

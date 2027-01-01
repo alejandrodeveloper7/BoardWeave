@@ -1,10 +1,15 @@
 # Progress
 
-_Version: 0.5.1_
+_Version: 0.6.0_
 
 ## State
 The whole interface is checked in headless Chromium with a fake backend, and the Rust side compiles for Windows.
 Not checked yet in the native window: file dialogs, closing with unsaved changes, second launch.
+
+## Done (v0.6.0)
+- The space after each column can be dragged, in one board or in all the selected ones.
+- Finished links can be removed: an open padlock on hover, and the list of the padlock includes them.
+- The entries of a menu that name a link show its line.
 
 ## Done (v0.5.1)
 - Top bar as in the sibling apps: undo and settings are square buttons with an icon, settings on the right, and the new version next to it.
@@ -43,7 +48,7 @@ Not checked yet in the native window: file dialogs, closing with unsaved changes
 - English and Spanish. Two example workstreams on the first run.
 
 ## Next steps
-- Try 0.5.0 on Windows: settings, colors, links to the browser.
+- Try 0.6.0 on Windows: settings, colors, links to the browser.
 - Polish what shows up in daily use.
 
 ## Ideas, not decided
